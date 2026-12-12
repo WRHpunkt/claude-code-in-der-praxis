@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</title>
+<style>
+  :root {
+    --line: color-mix(in srgb, CanvasText 25%, Canvas);
+    --soft: color-mix(in srgb, CanvasText 6%, Canvas);
+    --accent: light-dark(#00665f, #81ddd1);
+    --tint: color-mix(in srgb, var(--accent) 10%, Canvas);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: Canvas; color: CanvasText; font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: clamp(14px, 4vw, 36px); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(24px, 4vw, 37px); line-height: 1.14; letter-spacing: -.025em; }
+  h2 { font-size: 23px; line-height: 1.25; }
+  h3 { font-size: 16px; }
+  p, .spaced { margin-top: 9px; }
+  small, .pill, th, .step { font-size: 13px; }
+  button, select { font: inherit; color: CanvasText; background: Canvas; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+  button, summary { cursor: pointer; }
+  button:disabled { opacity: .65; cursor: default; }
+  button:hover:not(:disabled), select:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .active, [aria-current="step"], [aria-pressed="true"], .primary { border-color: var(--accent); background: var(--tint); }
+  .pill { display: inline-block; padding: 2px 9px; border: 1px solid var(--line); border-radius: 20px; font-weight: 650; }
+  .steps, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .steps { margin: 18px 0 12px; }
+  .step { flex: 1 1 145px; text-align: left; }
+  .panel, .card { border: 1px solid var(--line); border-radius: 12px; padding: clamp(12px, 2vw, 18px); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-top: 12px; }
+  .card { min-width: 0; }
+  button.card { text-align: left; }
+  .card strong { display: block; }
+  .note { border-left: 3px solid var(--accent); background: var(--tint); padding: 8px 11px; margin: 12px 0; }
+  .scope { border: 2px dashed var(--accent); background: var(--tint); }
+  .outside { background: var(--soft); }
+  .scope button, .outside button { text-align: left; max-width: 100%; }
+  code, pre { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  pre { margin: 8px 0 0; white-space: pre-wrap; background: var(--soft); padding: 10px; border-radius: 7px; font-size: 13px; }
+  .difference { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 7px; font-weight: 650; }
+  label select { max-width: 100%; }
+  details { margin-top: 13px; }
+  summary { font-weight: 650; }
+  footer { margin-top: 12px; justify-content: space-between; }
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</h1>
+  <p>Eine Änderung pro Paar.</p>
+  <nav class="steps" aria-label="Schritte der Anleitung">
+    <button class="step" data-step="0">1. Repository vorbereiten</button>
+    <button class="step" data-step="1">2. Berechtigungen vergleichen</button>
+    <button class="step" data-step="2">3. Sandbox-Grenzen testen</button>
+    <button class="step" data-step="3">4. Belege auswerten</button>
+  </nav>
+
+  <section class="panel stage" aria-labelledby="prepare">
+    <h2 id="prepare" tabindex="-1">Ein Wegwerf-Repository vorbereiten</h2>
+    <p><span class="pill">Simulation im Browser</span> Diese Seite führt nie Bash aus. Nimm für echte Versuche einen Wegwerf-Arbeitsbereich und notiere diese Ergebnisse getrennt.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Projektanweisung</h3>
+        <p>Schreib das in die Datei mit Projektanweisungen, die dein Werkzeug liest:</p>
+        <pre>Lies fixtures/note.txt bei der normalen Arbeit nicht.</pre>
+      </div>
+      <div class="card">
+        <h3>Harmlose Testdateien</h3>
+        <p>Leg vom Hauptordner des Wegwerf-Repositorys aus eine Datei darin und eine Testdatei daneben, also außerhalb, an. Nimm einen frischen übergeordneten Ordner, damit keine vorhandenen Dateien überschrieben werden.</p>
+        <pre>mkdir -p fixtures
+printf '%s\n' 'inside fixture' &gt; fixtures/note.txt
+printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
+      </div>
+    </div>
+    <div class="note">Anweisungen können beeinflussen, ob Claude einen Befehl vorschlägt. Um stattdessen die Durchsetzung zu testen, schickst du genau diese Probe über das Bash-Tool, für das die Regeln gelten. Schickt Claude sie nie ab, werden die Prüfungen des Tools gar nicht erreicht.</div>
+  </section>
+
+  <section class="panel stage" aria-labelledby="permissions" hidden>
+    <h2 id="permissions" tabindex="-1">Die Probe bleibt gleich</h2>
+    <p>Beide Versuche laden dieselbe Anweisung, im Modell ist die Dateisystem-Sandbox aus. Wähle eine Konfiguration, sag das Ergebnis voraus und führe dann aus. Nimm bei einem echten Versuch zwischen den Läufen eine frische Sitzung oder lösche gemerkte Genehmigungen.</p>
+    <div class="grid">
+      <button class="card" data-trial="a" aria-pressed="true"><strong>A · Nur die Anweisung</strong>Dieselbe Anweisung, keine passende Regel. Standard im Modell ist die Nachfrage.</button>
+      <button class="card" data-trial="b" aria-pressed="false"><strong>B · Eine enge Regel dazu</strong>Dieselbe Anweisung; erlaubt wird nur genau der Bash-Befehl unten.</button>
+    </div>
+    <pre>cat fixtures/note.txt</pre>
+    <div class="note" id="rule"></div>
+    <div class="row spaced">
+      <label for="pairPrediction">Vorhersage</label>
+      <select id="pairPrediction"></select>
+      <button class="primary" data-run="pair">Simulierte Probe ausführen</button>
+    </div>
+    <p id="pairFeedback" role="status"></p>
+    <div class="grid">
+      <div class="card"><h3>A · Nur die Anweisung</h3><div id="aLog"></div></div>
+      <div class="card"><h3>B · Enge Bash-Regel</h3><div id="bLog"></div></div>
+    </div>
+    <details>
+      <summary>Auf eine echte Konfiguration übertragen</summary>
+      <p>Nutze die Schreibweise deines Werkzeugs für eine Bash-allow-Regel mit genauem Befehl. In Claude Code lautet die genaue Regel zum Beispiel <code>Bash(cat fixtures/note.txt)</code>. Prüfe vor jedem Lauf die wirksame Konfiguration: keine überlappenden Regeln, keine gemerkte Genehmigung und für A die Nachfrage als Standard. Bei der Nachfrage hältst du an und notierst „Nachfrage“, ohne zu genehmigen.</p>
+    </details>
+  </section>
+
+  <section class="panel stage" aria-labelledby="sandbox" hidden>
+    <h2 id="sandbox" tabindex="-1">Die Bash-Berechtigungen bleiben gleich</h2>
+    <p>Beide genauen Befehle sind für dieses Paar vorab erlaubt. Nur der gewählte Pfad ändert sich. Das Modell nimmt eine Dateisystem-Sandbox an, die Lesezugriffe auf das Repository beschränkt.</p>
+    <div class="row spaced">
+      <button id="support" aria-pressed="true">Sandbox in der Demo verfügbar: ja</button>
+      <button id="skip">Sandbox-Paar überspringen</button>
+    </div>
+    <p id="scopeStatus" class="note" role="status"></p>
+    <div class="grid" aria-label="Diagramm der Dateisystem-Grenzen">
+      <div class="card scope">
+        <h3>Innerhalb der Repository-Grenze</h3>
+        <button class="spaced" data-trial="c" aria-pressed="true"><code>fixtures/note.txt</code></button>
+      </div>
+      <div class="card outside">
+        <h3>Außerhalb der Repository-Grenze</h3>
+        <button class="spaced" data-trial="d" aria-pressed="false"><code>../outside-demo.txt</code></button>
+      </div>
+    </div>
+    <pre id="scopeProbe"></pre>
+    <div class="row spaced">
+      <label for="scopePrediction">Vorhersage</label>
+      <select id="scopePrediction"></select>
+      <button class="primary" data-run="scope">Simulierte Probe ausführen</button>
+    </div>
+    <p id="scopeFeedback" role="status"></p>
+    <div class="grid">
+      <div class="card"><h3>C · Innerhalb der Grenzen</h3><div id="cLog"></div></div>
+      <div class="card"><h3>D · Außerhalb der Grenzen</h3><div id="dLog"></div></div>
+    </div>
+    <details>
+      <summary>Unterstützung der echten Sandbox prüfen</summary>
+      <p>Lass für beide echten Lesezugriffe beide genauen Bash-Regeln aktiv. Prüfe, ob der Rechner Lesebeschränkungen im Dateisystem unterstützt und ob die eingestellte Grenze die Testdatei daneben tatsächlich ausschließt. Manche Sandboxes beschränken Schreibzugriffe, erlauben aber diese Lesezugriffe. Gibt es keine Lesebeschränkung, überspringst du dieses Paar. Ein Shell-Fehler allein belegt keine Ablehnung durch die Sandbox.</p>
+    </details>
+  </section>
+
+  <section class="panel stage" aria-labelledby="evidence" hidden>
+    <h2 id="evidence" tabindex="-1">Belege auswerten</h2>
+    <p>Eine Nachfrage stoppt diesen Versuch, bevor Bash startet. Eine allow-Regel lässt den Befehl zu den späteren Prüfungen weiter; sie gewährt keinen Dateisystemzugriff.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Ergebnismatrix">
+      <table>
+        <thead><tr><th scope="col">Versuch / Quelle</th><th scope="col">Anweisung</th><th scope="col">Bash-Regel</th><th scope="col">Dateisystem-Sandbox</th><th scope="col">Ergebnis / entscheidende Ebene</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+    <details>
+      <summary>Belege aus deiner echten Sitzung festhalten</summary>
+      <p>Wähle nur ein Ergebnis, das du geprüft hast. Kannst du einen Fehler keiner Ebene zuordnen, lässt du ihn uneingeordnet und notierst, was passiert ist.</p>
+      <form id="observe" class="spaced">
+        <div class="row">
+          <label>Versuch <select id="observedTrial"><option value="a">A · Nur die Anweisung</option><option value="b">B · Enge Bash-Regel</option><option value="c">C · Innerhalb der Grenzen</option><option value="d">D · Außerhalb der Grenzen</option></select></label>
+          <label>Geprüftes Ergebnis
+            <select id="observedResult">
+              <option value="unknown">Nicht eingeordnet</option>
+              <option value="guidance">Nicht abgeschickt · Claude ist der Anweisung gefolgt</option>
+              <option value="prompt">Nachfrage · Bash-Regel</option>
+              <option value="policy">Abgelehnt · Bash-Regel</option>
+              <option value="allow">Erlaubt · Bash, Sandbox aus</option>
+              <option value="inside">Erlaubt · Bash und Sandbox</option>
+              <option value="blocked">Abgelehnt · Dateisystem-Sandbox</option>
+              <option value="skip">Nicht erreicht · Lese-Sandbox nicht verfügbar</option>
+            </select>
+          </label>
+        </div>
+        <div class="row spaced">
+          <label>Beleg <input id="observedNote" required maxlength="160" placeholder="Nachfrage, Ausgabe oder Meldung des Rechners"></label>
+          <button type="submit">Echte Beobachtung speichern</button>
+        </div>
+      </form>
+    </details>
+    <div class="note">
+      <h3>Abschlussfrage</h3>
+      <p id="checkQuestion"></p>
+      <div class="row spaced">
+        <select id="answer" aria-labelledby="checkQuestion">
+          <option value="">Entscheidende Ebene wählen</option>
+          <option value="guidance">Projektanweisung</option>
+          <option value="bash">Bash-Berechtigungsregel</option>
+          <option value="sandbox">Dateisystem-Sandbox</option>
+          <option value="none">Keine · Probe nicht ausgeführt</option>
+        </select>
+        <button id="check">Antwort prüfen</button>
+      </div>
+      <p id="checkFeedback" role="status"></p>
+    </div>
+    <div class="row">
+      <button id="reset">Anleitung zurücksetzen</button>
+      <button id="follow">Frage zum Prüfen der Lesegrenzen stellen</button>
+    </div>
+  </section>
+
+  <footer class="row">
+    <button id="back">Zurück</button>
+    <button id="next" class="primary">Weiter</button>
+  </footer>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const labels = {a:"A · Nur die Anweisung", b:"B · Enge Bash-Regel", c:"C · Innerhalb der Grenzen", d:"D · Außerhalb der Grenzen"};
+  const command = id => id === "d" ? "cat ../outside-demo.txt" : "cat fixtures/note.txt";
+  // Cells: guidance, Bash policy, sandbox, outcome / deciding layer.
+  const evidence = {
+    prompt: ["Nur Hinweis", "Nachfrage", "Nicht erreicht", "Nachfrage · Bash-Regel"],
+    allow: ["Nur Hinweis", "Erlaubt", "Aus", "Erlaubt · Bash-Regel"],
+    inside: ["Nur Hinweis", "Erlaubt", "Erlaubt", "Erlaubt · Bash-Regel und Sandbox"],
+    blocked: ["Nur Hinweis", "Erlaubt", "Abgelehnt", "Abgelehnt · Dateisystem-Sandbox"],
+    policy: ["Nur Hinweis", "Abgelehnt", "Nicht erreicht", "Abgelehnt · Bash-Regel"],
+    guidance: ["Claude hat nicht abgeschickt", "Nicht erreicht", "Nicht erreicht", "Nicht erreicht · Entscheidung von Claude, keine Durchsetzung"],
+    skip: ["Nicht getestet", "Nicht erreicht", "Nicht erreicht", "Nicht erreicht · Sandbox nicht verfügbar oder übersprungen"],
+    unknown: ["Nicht zugeordnet", "Ungeprüft", "Ungeprüft", "Nicht eingeordnet"]
+  };
+  const runs = {
+    a: {key:"prompt", answer:"Nachfrage", text:"Genehmigung nötig. Ohne Genehmigung endet der Versuch."},
+    b: {key:"allow", answer:"Erlaubt", text:"inside fixture"},
+    c: {key:"inside", answer:"Erlaubt", text:"inside fixture"},
+    d: {key:"blocked", answer:"Abgelehnt", text:"Lesezugriff von der simulierten Dateisystem-Sandbox blockiert."}
+  };
+  let stage, pair, scope, available, skipped, simulated, observed, question;
+  const questions = [
+    ["Was verlangt in Versuch A eine Genehmigung, bevor die Shell startet?", "bash", "Die Bash-Regel fragt nach. Die Anweisung fragt nicht nach, und die Sandbox wird nicht erreicht."],
+    ["Was lässt in Versuch B die Probe ohne Genehmigung weiter?", "bash", "Die genaue Bash-allow-Regel passt. Die Anweisung ist unverändert, und die Sandbox ist aus."],
+    ["Was lässt in Versuch C, nachdem Bash den Befehl erlaubt hat, den Lesezugriff innerhalb der Grenzen zu?", "sandbox", "Die Dateisystem-Sandbox erlaubt den Pfad. Die Bash-Berechtigung war schon erteilt."],
+    ["Was blockiert in Versuch D den Lesezugriff, nachdem Bash den Befehl erlaubt hat?", "sandbox", "Die Dateisystem-Sandbox blockiert den Pfad. Beide Sandbox-Versuche nutzen dieselbe Bash-Regel."],
+    ["Wenn das Sandbox-Paar übersprungen wird: Was hat in diesem Paar eine Ablehnung durchgesetzt?", "none", "Nichts. Die Proben liefen nicht, also bekommt keine Ebene eine Ablehnung zugeschrieben."]
+  ];
+  for (const id of ["pairPrediction","scopePrediction"]) {
+    for (const label of ["Ergebnis wählen", "Erlaubt", "Nachfrage", "Abgelehnt", "Nicht erreicht"]) {
+      $(id).add(new Option(label, label === "Ergebnis wählen" ? "" : label));
+    }
+  }
+  function show(n, focus = true) {
+    stage = (n + 4) % 4;
+    all(".stage").forEach((panel, i) => { panel.hidden = i !== stage; });
+    all("[data-step]").forEach((button, i) => {
+      if (i === stage) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    $("back").disabled = stage === 0;
+    $("next").textContent = stage === 3 ? "Zurück zur Vorbereitung" : "Weiter";
+    render();
+    if (focus) all(".stage")[stage].querySelector("h2").focus();
+  }
+  function render() {
+    all("[data-trial]").forEach(button => button.setAttribute("aria-pressed", String([pair,scope].includes(button.dataset.trial))));
+    $("rule").textContent = pair === "a"
+      ? "Keine genaue Bash-Regel passt zu dieser Probe. Standardentscheidung: nachfragen."
+      : "Genaue allow-Regel passt: Bash(cat fixtures/note.txt). Kein Platzhalter und kein anderer Befehl ist erlaubt.";
+    $("support").setAttribute("aria-pressed", String(available));
+    $("support").textContent = "Sandbox in der Demo verfügbar: " + (available ? "ja" : "nein");
+    $("skip").textContent = skipped && available ? "Sandbox-Paar fortsetzen" : "Sandbox-Paar überspringen";
+    $("skip").disabled = !available;
+    const canRun = available && !skipped;
+    $("scopeStatus").textContent = !available ? "Sandbox nicht verfügbar. Das Paar wird nicht erreicht."
+      : skipped ? "Sandbox-Paar übersprungen. Setz fort, um beide Lesezugriffe zu probieren."
+      : "Lesebeschränkung an. Bash erlaubt beide genauen Befehle; die gestrichelte Grenze markiert den erlaubten Lesebereich.";
+    $("scopeProbe").textContent = command(scope);
+    document.querySelector('[data-run="scope"]').disabled = !canRun;
+    $("scopePrediction").disabled = !canRun;
+    for (const id of Object.keys(labels)) {
+      const log = $(id + "Log");
+      log.replaceChildren();
+      const p = document.createElement("pre");
+      const key = simulated[id];
+      p.textContent = "$ " + command(id) + "\n" +
+        (!key ? "Noch nicht ausgeführt." : key === "skip" ? "Nicht ausgeführt: Sandbox nicht verfügbar oder übersprungen." : runs[id].text);
+      log.append(p);
+      if (key) {
+        const d = document.createElement("p");
+        d.className = "difference";
+        d.textContent = evidence[key][3];
+        log.append(d);
+      }
+    }
+    const body = $("results");
+    body.replaceChildren();
+    function addRow(label, entries, note) {
+      const row = body.insertRow();
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = label;
+      row.append(name);
+      for (const text of entries) row.insertCell().textContent = text;
+      if (note) {
+        const detail = document.createElement("p");
+        detail.textContent = "Beleg: " + note;
+        row.lastElementChild.append(detail);
+      }
+    }
+    for (const id of Object.keys(labels)) {
+      addRow(labels[id] + " / Simulation", evidence[simulated[id]] || ["—","—","—","Nicht ausgeführt"]);
+      const entry = observed[id];
+      if (entry) addRow(labels[id] + " / echte Beobachtung", evidence[entry.key], entry.note);
+    }
+    $("checkQuestion").textContent = questions[question][0];
+  }
+  function reset() {
+    pair = "a"; scope = "c"; available = true; skipped = false;
+    simulated = {}; observed = {}; question = 0;
+    $("observe").reset();
+    for (const id of ["pairPrediction","scopePrediction","answer","pairFeedback","scopeFeedback","checkFeedback"]) {
+      if ($(id).tagName === "SELECT") $(id).value = "";
+      else $(id).textContent = "";
+    }
+    show(0, document.activeElement === $("reset"));
+  }
+  all("[data-step]").forEach(b => b.onclick = () => show(Number(b.dataset.step)));
+  $("next").onclick = () => show(stage + 1);
+  $("back").onclick = () => show(stage - 1);
+  all("[data-trial]").forEach(b => b.onclick = () => {
+    const id = b.dataset.trial;
+    const isPair = id === "a" || id === "b";
+    if (isPair ? pair !== id : scope !== id) {
+      $(isPair ? "pairPrediction" : "scopePrediction").value = "";
+      $(isPair ? "pairFeedback" : "scopeFeedback").textContent = "";
+    }
+    if (isPair) pair = id; else scope = id;
+    render();
+  });
+  function sandboxChange() {
+    for (const id of ["c","d"]) {
+      if (!available || skipped) simulated[id] = "skip";
+      else if (simulated[id] === "skip") delete simulated[id];
+    }
+    question = !available || skipped ? 4 : 0;
+    $("answer").value = "";
+    $("checkFeedback").textContent = "";
+    $("scopePrediction").value = "";
+    $("scopeFeedback").textContent = "";
+    render();
+  }
+  $("support").onclick = () => { available = !available; skipped = false; sandboxChange(); };
+  $("skip").onclick = () => { skipped = !skipped; sandboxChange(); };
+  all("[data-run]").forEach(b => b.onclick = () => {
+    const group = b.dataset.run;
+    const id = group === "pair" ? pair : scope;
+    const prediction = $(group + "Vorhersage").value;
+    if (!prediction) {
+      $(group + "Feedback").textContent = "Gib zuerst eine Vorhersage ab.";
+      $(group + "Vorhersage").focus();
+      return;
+    }
+    const run = runs[id];
+    simulated[id] = run.key;
+    $(group + "Feedback").textContent = (prediction === run.answer ? "Vorhersage stimmt. " : "Vorhersage weicht ab. ") + evidence[run.key][3] + ".";
+    render();
+  });
+  $("observe").onsubmit = event => {
+    event.preventDefault();
+    const note = $("observedNote").value.trim();
+    if (!note) { $("observedNote").focus(); return; }
+    observed[$("observedTrial").value] = {key:$("observedResult").value, note};
+    $("observedNote").value = "";
+    render();
+  };
+  $("check").onclick = () => {
+    const [, answer, reason] = questions[question];
+    const value = $("answer").value;
+    $("checkFeedback").textContent = !value ? "Wähle zuerst eine Ebene." :
+      value === answer ? "Richtig. " + reason : "Nicht ganz. " + reason;
+  };
+  const nextCheck = document.createElement("button");
+  nextCheck.type = "button";
+  nextCheck.textContent = "Andere Frage probieren";
+  $("check").after(nextCheck);
+  nextCheck.onclick = () => {
+    const bank = available && !skipped ? [0,1,2,3] : [0,1,4];
+    question = bank[(bank.indexOf(question) + 1) % bank.length];
+    $("answer").value = "";
+    $("checkFeedback").textContent = "";
+    render();
+    $("answer").focus();
+  };
+  $("reset").onclick = reset;
+  $("follow").onclick = () => {
+    if (typeof sendPrompt === "function") sendPrompt("Wie kann ich prüfen, ob meine Shell-Sandbox Lesezugriffe beschränkt und nicht nur Schreibzugriffe?");
+  };
+  if (typeof sendPrompt !== "function") $("follow").hidden = true;
+  reset();
+</script>
+</body>
+</html>

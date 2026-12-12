@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eine unbekannte Codebasis erkunden</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f2f4f6, #181a1d);
+    --paper: light-dark(#ffffff, #202327);
+    --ink: light-dark(#20252c, #edf0f3);
+    --muted: light-dark(#525d69, #b2bbc6);
+    --edge: light-dark(#ccd3db, #515a64);
+    --accent: light-dark(#174bbb, #a5bfff);
+    --wash: light-dark(#eaf0ff, #2a3551);
+    --solid: light-dark(#174bbb, #a5bfff);
+    --on-solid: light-dark(#ffffff, #171d2a);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1050px; margin: auto; padding: clamp(16px, 4vw, 42px); }
+  header { padding-bottom: 20px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(28px, 5vw, 44px); letter-spacing: -.045em; line-height: 1.08; margin: 6px 0 10px; }
+  h2 { font-size: 23px; letter-spacing: -.025em; line-height: 1.2; margin-bottom: 8px; }
+  h3 { font-size: 15px; }
+  button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .48; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .eyebrow, .subtle, small { color: var(--muted); }
+  .eyebrow { font-size: 12px; font-weight: 650; letter-spacing: .06em; }
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .steps button { display: flex; align-items: center; gap: 7px; }
+  .steps button[aria-current="step"] { background: var(--wash); color: var(--accent); border-color: var(--accent); font-weight: 650; }
+  .step-number { font: 12px ui-monospace, monospace; }
+  .stage { background: var(--paper); border: 1px solid var(--edge); border-radius: 16px; padding: clamp(14px, 3vw, 28px); }
+  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--edge); border-radius: 12px; padding: 16px; min-width: 0; }
+  .mission { background: var(--wash); }
+  .mission p { margin-top: 10px; }
+  .mission ul { padding-left: 20px; margin: 8px 0 0; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  .tasks { list-style: none; padding: 0; margin: 12px 0; }
+  .tasks li { border-top: 1px solid var(--edge); display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--edge); border-radius: 999px; color: var(--muted); }
+  .preview-note { min-height: 3em; }
+  .repo { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+  .tree { padding: 10px; }
+  .tree h3 { margin: 4px 5px 8px; }
+  #files { display: grid; gap: 4px; }
+  #files button { text-align: left; padding: 6px 8px; font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+  #files [aria-pressed="true"], .line[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: var(--accent); }
+  .source { padding: 0; overflow: hidden; }
+  .source-head { background: var(--bg); padding: 9px 12px; border-bottom: 1px solid var(--edge); }
+  code, .line, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  #lines { padding: 7px; }
+  .line { display: grid; grid-template-columns: 2ch minmax(0, 1fr); gap: 10px; width: 100%; text-align: left; border: 1px solid transparent; padding: 5px 7px; font-size: 12px; line-height: 1.45; }
+  .line code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ln { color: var(--muted); text-align: right; }
+  .candidate { margin-top: 12px; }
+  .candidate p { margin: 5px 0 10px; }
+  .primary { background: var(--solid); color: var(--on-solid); border-color: var(--solid); font-weight: 650; }
+  details { margin-top: 14px; }
+  summary { color: var(--accent); cursor: pointer; width: fit-content; }
+  details p { margin-top: 6px; }
+  #trace { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+  .card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; border: 1px solid var(--edge); border-radius: 10px; padding: 10px; }
+  .card[data-drop] { outline: 2px solid var(--accent); background: var(--wash); }
+  .grip { cursor: grab; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; padding: 2px 7px; }
+  .card code { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; }
+  .card-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+  .card-actions button { padding: 4px 8px; font-size: 12px; }
+  #feedback, #handoff { margin-top: 14px; }
+  #feedback:not(:empty) { background: var(--wash); padding: 12px; border-radius: 10px; }
+  #feedback ul { margin: 0; padding-left: 20px; }
+  .brief { margin-top: 10px; display: block; width: 100%; min-height: 170px; resize: vertical; background: var(--bg); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: 10px; font-size: 13px; line-height: 1.5; }
+  footer { margin-top: 12px; }
+  @media (max-width: 640px) {
+    .split, .repo { grid-template-columns: 1fr; }
+    #files { display: flex; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Repository-Labor</p>
+    <h1>Eine unbekannte Codebasis erkunden</h1>
+    <p class="subtle">Verfolge ein Verhalten nach.</p>
+  </header>
+
+  <nav class="steps" aria-label="Abschnitte der Übung">
+    <button type="button" data-step="0" aria-controls="observe" aria-current="step"><span class="step-number">01</span> Beobachten</button>
+    <button type="button" data-step="1" aria-controls="investigate"><span class="step-number">02</span> Untersuchen</button>
+    <button type="button" data-step="2" aria-controls="assemble"><span class="step-number">03</span> Zusammensetzen</button>
+  </nav>
+
+  <section class="stage" id="observe" aria-labelledby="observe-title">
+    <h2 id="observe-title" tabindex="-1">Das Verhalten beobachten</h2>
+    <div class="split">
+      <article class="box mission">
+        <h3>Dein Auftrag</h3>
+        <p>Erledigte Aufgaben verschwinden, wenn „Hide completed“ (Erledigte ausblenden) eingeschaltet ist.</p>
+        <p><strong>Warum ändert der Schalter, welche Aufgaben angezeigt werden?</strong></p>
+        <p>Schreib eine Übergabe, die eine andere Sitzung prüfen kann:</p>
+        <ul>
+          <li>Vergleiche die Aufgabenliste vor und nach dem Umschalten.</li>
+          <li>Verbinde die Aktion der Benutzerin mit dem, was auf dem Bildschirm erscheint.</li>
+          <li>Belege jedes Glied der Kette und behalte nur, was die Erklärung braucht.</li>
+        </ul>
+      </article>
+      <article class="box">
+        <div class="toolbar">
+          <h3>Vorschau des Aufgabenboards</h3>
+          <label class="toggle"><input id="hide" type="checkbox"> Hide completed</label>
+        </div>
+        <ul class="tasks" id="tasks"></ul>
+        <p class="subtle preview-note" id="observation" role="status"></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="stage" id="investigate" aria-labelledby="investigate-title" hidden>
+    <h2 id="investigate-title" tabindex="-1">Dem Code folgen</h2>
+    <p class="subtle">Öffne eine Datei, wähle eine Zeile und entscheide, ob ihre Aussage in die Kette gehört.</p>
+    <div class="repo">
+      <aside class="box tree" aria-labelledby="repo-title">
+        <h3 id="repo-title">task-board/</h3>
+        <div id="files" role="group" aria-label="Dateien im Repository"></div>
+      </aside>
+      <div class="box source">
+        <div class="toolbar source-head">
+          <code id="filename"></code>
+          <span class="badge" id="pin-count"></span>
+        </div>
+        <div id="lines" role="group" aria-label="Quellzeilen"></div>
+      </div>
+    </div>
+    <div class="box candidate">
+      <h3 id="citation">Beleg-Kandidat</h3>
+      <p id="claim" aria-live="polite"></p>
+      <button class="primary" id="pin" type="button">Beleg anheften</button>
+    </div>
+    <details>
+      <summary>Tipp: Wo fange ich an?</summary>
+      <p>Such das Bedienelement mit derselben Beschriftung wie in der Vorschau. Folge seinem Handler, statt jede Datei abzusuchen.</p>
+    </details>
+  </section>
+
+  <section class="stage" id="assemble" aria-labelledby="assemble-title" hidden>
+    <h2 id="assemble-title" tabindex="-1">Die Übergabe zusammenstellen</h2>
+    <p class="subtle">Ordne deine Belege von der Aktion der Benutzerin bis zum sichtbaren Ergebnis. Bleibt die Erklärung vollständig, wenn du eine Karte entfernst, lässt du sie weg.</p>
+    <ol id="trace" aria-label="Geordnete Belegkarten"></ol>
+    <p id="empty" class="subtle">Noch kein Beleg angeheftet. Öffne unter „Untersuchen“ eine Datei, um eine Karte hinzuzufügen.</p>
+    <div class="toolbar" style="margin-top: 12px">
+      <button type="button" id="check" class="primary">Kette prüfen</button>
+      <button type="button" id="back">Beleg hinzufügen</button>
+    </div>
+    <details>
+      <summary>Tipp: Was zählt als Glied der Kette?</summary>
+      <p>Frag dich, was den Schalter mit einem neuen Rendern verbindet, was entscheidet, welche Aufgaben übrig bleiben, und was diese gefilterte Liste verwendet. Eine Stilregel oder ein Test kann relevant sein, ohne Teil des Laufzeitwegs zu sein.</p>
+    </details>
+    <div id="feedback" role="status"></div>
+    <div id="handoff" class="box" hidden>
+      <div class="toolbar">
+        <h3><label for="brief">Geprüfte Übergabe</label></h3>
+        <button type="button" id="copy">Zusammenfassung kopieren</button>
+      </div>
+      <textarea class="brief" id="brief" readonly></textarea>
+      <p id="copy-note" class="subtle" role="status"></p>
+    </div>
+  </section>
+
+  <footer class="toolbar">
+    <span class="subtle" id="progress"></span>
+    <button class="primary" id="next" type="button">Weiter: Untersuchen</button>
+  </footer>
+  <p id="announce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const files = {
+    'board.jsx': [
+      'import { useState } from "react";',
+      'import { visibleTasks } from "./filter.js";',
+      'import "./board.css";',
+      '',
+      'export function Board({ tasks }) {',
+      '  const [hide, setHide] = useState(false);',
+      '  const onToggle = event => setHide(event.target.checked);',
+      '  const shown = visibleTasks(tasks, hide);',
+      '  return <>',
+      '    <label><input type="checkbox" checked={hide}',
+      '      onChange={onToggle} /> Hide completed</label>',
+      '    <ul>{shown.map(task => <li key={task.id}>{task.title}</li>)}</ul>',
+      '  </>;',
+      '}'
+    ],
+    'filter.js': [
+      'export function visibleTasks(tasks, hide) {',
+      '  return hide ? tasks.filter(task => !task.done) : tasks;',
+      '}'
+    ],
+    'board.css': [
+      'ul { padding-inline-start: 1.5rem; }',
+      'li { margin-block: 0.4rem; }'
+    ],
+    'task-utils.js': [
+      'export function countOpen(tasks) {',
+      '  return tasks.filter(task => !task.done).length;',
+      '}'
+    ],
+    'filter.test.js': [
+      'import { visibleTasks } from "./filter.js";',
+      '',
+      'test("omits completed tasks when hiding", () => {',
+      '  const tasks = [{ done: true }, { done: false }];',
+      '  expect(visibleTasks(tasks, true)).toEqual([tasks[1]]);',
+      '});'
+    ]
+  };
+  const evidence = {
+    'board.jsx:11': { kind: 'entry', text: 'Das Ändern der Checkbox „Hide completed“ ruft onToggle auf.' },
+    'board.jsx:7': { kind: 'state', text: 'onToggle speichert den checked-Wert der Checkbox über setHide und löst ein neues Rendern aus, wenn sich hide ändert.' },
+    'filter.js:2': { kind: 'filter', cite: 'board.jsx:8; filter.js:2', text: 'Das Board übergibt hide an visibleTasks; die Funktion behält nur unerledigte Aufgaben, wenn hide true ist, und gibt sonst alle Aufgaben zurück.' },
+    'board.jsx:8': { kind: 'partial', cite: 'board.jsx:8', text: 'Das Board ruft visibleTasks mit den Aufgaben und dem aktuellen Wert von hide auf.' },
+    'board.jsx:12': { kind: 'result', text: 'Das Board rendert einen Listeneintrag pro Aufgabe in shown, der von visibleTasks zurückgegebenen Liste.' },
+    'board.jsx:6': { kind: 'extra', text: 'Der Zustand hide beginnt mit false.' },
+    'board.css:2': { kind: 'extra', text: 'Das Stylesheet legt den Abstand zwischen Listeneinträgen fest.' },
+    'task-utils.js:2': { kind: 'unsupported', text: 'Das Board entscheidet mit countOpen, welche Zeilen angezeigt werden.' },
+    'filter.test.js:5': { kind: 'extra', text: 'Der Filtertest erwartet, dass die unerledigte Aufgabe beim Ausblenden übrig bleibt.' }
+  };
+  const required = ['board.jsx:11', 'board.jsx:7', 'filter.js:2', 'board.jsx:12'];
+  const missing = ['wie die Checkbox ihren Handler aufruft', 'wie der Handler den Zustand aktualisiert', 'wie der aktualisierte Zustand bestimmt, welche Aufgaben übrig bleiben', 'wie die gefilterte Liste zu sichtbaren Zeilen wird'];
+  const taskData = [
+    { title: 'Release Notes entwerfen', done: false },
+    { title: 'README aktualisieren', done: true },
+    { title: 'Aufgabenboard prüfen', done: false }
+  ];
+  const stages = ['observe', 'investigate', 'assemble'];
+  const stageNames = ['Beobachten', 'Untersuchen', 'Zusammensetzen'];
+  let stage = 0, file = 'board.jsx', selected = null, cards = [], sawOn = false, dragged = null;
+
+  function preview() {
+    const hide = $('hide').checked;
+    const shown = hide ? taskData.filter(task => !task.done) : taskData;
+    sawOn ||= hide;
+    $('tasks').replaceChildren(...shown.map(task => {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      const badge = document.createElement('span');
+      name.textContent = task.title;
+      badge.className = 'badge';
+      badge.textContent = task.done ? 'Erledigt' : 'Offen';
+      row.append(name, badge);
+      return row;
+    }));
+    $('observation').textContent = hide
+      ? '2 von 3 Aufgaben sichtbar. „README aktualisieren“ ist ausgeblendet.'
+      : '3 von 3 Aufgaben sichtbar, einschließlich der erledigten Aufgabe.';
+  }
+
+  function go(index, focus = true) {
+    stage = index;
+    stages.forEach((id, i) => { $(id).hidden = i !== index; });
+    document.querySelectorAll('[data-step]').forEach((button, i) => {
+      if (i === index) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    $('next').textContent = `Weiter: ${stageNames[(index + 1) % stages.length]}`;
+    $('progress').textContent = `Abschnitt ${index + 1} von ${stages.length} · ${cards.length} angeheftet`;
+    if (focus) $(`${stages[index]}-title`).focus();
+  }
+
+  function candidate() {
+    const card = evidence[selected];
+    $('citation').textContent = selected ? `Ausgewählt: ${selected}` : 'Beleg-Kandidat';
+    $('claim').textContent = card ? `“${card.text}” · ${card.cite || selected}` :
+      selected ? 'Diese Zeile enthält keine Aussage für die Kette. Versuch eine Zeile, die etwas ausführt oder Daten weitergibt.' : 'Wähle eine nummerierte Zeile, um ihren Beleg-Kandidaten anzusehen.';
+    $('pin').disabled = !card || cards.includes(selected);
+    $('pin').textContent = cards.includes(selected) ? 'Schon angeheftet' : 'Beleg anheften';
+    $('pin-count').textContent = `${cards.length} angeheftet`;
+    $('progress').textContent = `Abschnitt ${stage + 1} von ${stages.length} · ${cards.length} angeheftet`;
+  }
+
+  const fileButtons = Object.keys(files).map(path => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = path;
+    button.addEventListener('click', () => { file = path; selected = null; source(); });
+    $('files').append(button);
+    return button;
+  });
+
+  function source() {
+    fileButtons.forEach(button => button.setAttribute('aria-pressed', button.textContent === file));
+    $('filename').textContent = file;
+    const lines = files[file].map((text, i) => {
+      const key = `${file}:${i + 1}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'line';
+      button.setAttribute('aria-pressed', key === selected);
+      const number = document.createElement('span');
+      number.className = 'ln';
+      number.textContent = i + 1;
+      const code = document.createElement('code');
+      code.textContent = text || ' ';
+      button.append(number, code);
+      button.addEventListener('click', () => {
+        selected = key;
+        lines.forEach(line => line.setAttribute('aria-pressed', line === button));
+        candidate();
+      });
+      return button;
+    });
+    $('lines').replaceChildren(...lines);
+    candidate();
+  }
+
+  function invalidate() {
+    $('feedback').replaceChildren();
+    $('handoff').hidden = true;
+    $('copy-note').textContent = '';
+  }
+
+  function move(key, index, action) {
+    const from = cards.indexOf(key);
+    if (from < 0 || index < 0 || index >= cards.length || from === index) return;
+    cards.splice(from, 1);
+    cards.splice(index, 0, key);
+    invalidate();
+    renderTrace();
+    if (action) {
+      const row = $('trace').children[index];
+      (row.querySelector(`[data-action="${action}"]:not(:disabled)`) ||
+        row.querySelector(`[data-action="${action === 'up' ? 'down' : 'up'}"]`)).focus();
+    }
+    $('announce').textContent = `${key} an Position ${index + 1} verschoben.`;
+  }
+
+  function renderTrace() {
+    $('empty').hidden = cards.length > 0;
+    $('trace').replaceChildren(...cards.map((key, index) => {
+      const card = evidence[key];
+      const row = document.createElement('li');
+      row.className = 'card';
+      const grip = document.createElement('span');
+      grip.className = 'grip';
+      grip.textContent = `↕ ${index + 1}`;
+      grip.title = 'Zum Umsortieren ziehen';
+      grip.draggable = true;
+      grip.addEventListener('dragstart', event => {
+        dragged = key;
+        event.dataTransfer.setData('text/plain', key);
+        event.dataTransfer.effectAllowed = 'move';
+      });
+      grip.addEventListener('dragend', () => {
+        dragged = null;
+        $('trace').querySelectorAll('[data-drop]').forEach(item => item.removeAttribute('data-drop'));
+      });
+      row.addEventListener('dragover', event => {
+        if (!dragged || dragged === key) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        row.setAttribute('data-drop', '');
+      });
+      row.addEventListener('dragleave', event => {
+        if (!row.contains(event.relatedTarget)) row.removeAttribute('data-drop');
+      });
+      row.addEventListener('drop', event => {
+        if (!dragged) return;
+        event.preventDefault();
+        row.removeAttribute('data-drop');
+        move(dragged, index);
+        dragged = null;
+      });
+      const description = document.createElement('div');
+      description.textContent = card.text;
+      const citation = document.createElement('code');
+      citation.textContent = card.cite || key;
+      description.append(citation);
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      [['up', 'Nach oben'], ['down', 'Nach unten'], ['remove', 'Entfernen']].forEach(([action, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.action = action;
+        button.textContent = label;
+        button.setAttribute('aria-label', `${label}: ${key}`);
+        button.disabled = (action === 'up' && index === 0) || (action === 'down' && index === cards.length - 1);
+        button.addEventListener('click', () => {
+          if (action !== 'remove') {
+            move(key, index + (action === 'up' ? -1 : 1), action);
+            return;
+          }
+          cards.splice(index, 1);
+          invalidate();
+          renderTrace();
+          candidate();
+          const neighbor = $('trace').children[Math.min(index, cards.length - 1)];
+          (neighbor ? neighbor.querySelector('[data-action="remove"]') : $('back')).focus();
+          $('announce').textContent = `${key} entfernt.`;
+        });
+        actions.append(button);
+      });
+      row.append(grip, description, actions);
+      return row;
+    }));
+  }
+
+  function check() {
+    invalidate();
+    const issues = [];
+    if (!sawOn) issues.push('Beobachtung fehlt: Schalte unter „Beobachten“ den Schalter ein und vergleiche die beiden Listen.');
+    required.forEach((key, i) => {
+      if (!cards.includes(key)) issues.push(`Fehlendes Glied: Zeig, ${missing[i]}.`);
+    });
+    const indexes = cards.filter(key => required.includes(key)).map(key => required.indexOf(key));
+    if (indexes.some((value, i) => i > 0 && value < indexes[i - 1])) {
+      issues.push('Falsche Reihenfolge: Ordne die Glieder nach Ursache und Wirkung, nicht nach Zeilennummer.');
+    }
+    for (const key of cards) {
+      const { kind } = evidence[key];
+      if (kind === 'unsupported') issues.push(`Nicht belegt (${key}): Dass countOpen definiert ist, zeigt nicht, dass das Board es aufruft.`);
+      if (kind === 'extra') issues.push(`Überflüssig (${key}): Diese Tatsache verbindet den Schalter nicht mit den angezeigten Zeilen.`);
+      if (kind === 'partial' && cards.includes('filter.js:2')) issues.push(`Überflüssig (${key}): Die Karte zum Filtern belegt und erklärt diesen Aufruf schon.`);
+      if (kind === 'partial' && !cards.includes('filter.js:2')) issues.push(`Unvollständig (${key}): Der Aufruf zeigt, wohin die Daten gehen, nicht welche Aufgaben die Funktion behält. Such einen Kandidaten, der beides belegt.`);
+    }
+    if (issues.length) {
+      const list = document.createElement('ul');
+      for (const issue of issues) {
+        const item = document.createElement('li');
+        item.textContent = issue;
+        list.append(item);
+      }
+      $('feedback').append(list);
+      return;
+    }
+    $('feedback').textContent = 'Kette geprüft. Jede Karte deckt ein eigenes Glied von der Checkbox bis zu den angezeigten Zeilen ab.';
+    $('brief').value = [
+      'Aufgabenboard: warum erledigte Aufgaben verschwinden',
+      '',
+      'Beobachtet: Mit ausgeschaltetem „Hide completed“ erscheinen alle drei Aufgaben. Eingeschaltet verschwindet „README aktualisieren“, und beide offenen Aufgaben bleiben.',
+      '',
+      ...cards.map((key, i) => `${i + 1}. ${evidence[key].text} [${evidence[key].cite || key}]`)
+    ].join('\n');
+    $('handoff').hidden = false;
+  }
+
+  $('copy').addEventListener('click', async () => {
+    const brief = $('brief');
+    try {
+      await navigator.clipboard.writeText(brief.value);
+      $('copy-note').textContent = 'Zusammenfassung kopiert.';
+    } catch {
+      brief.focus();
+      brief.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      $('copy-note').textContent = copied ? 'Zusammenfassung kopiert.' : 'Zusammenfassung markiert. Kopiere sie mit dem Kopierbefehl deines Geräts.';
+    }
+  });
+  $('hide').addEventListener('change', preview);
+  $('pin').addEventListener('click', () => {
+    if (!evidence[selected] || cards.includes(selected)) return;
+    cards.push(selected);
+    invalidate();
+    renderTrace();
+    candidate();
+    $('announce').textContent = `${selected} angeheftet.`;
+    const lineNumber = Number(selected.split(':').pop());
+    $('lines').children[lineNumber - 1].focus();
+  });
+  $('check').addEventListener('click', check);
+  $('back').addEventListener('click', () => go(1));
+  $('next').addEventListener('click', () => go((stage + 1) % stages.length));
+  document.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => go(Number(button.dataset.step))));
+  preview();
+  source();
+  renderTrace();
+  go(0, false);
+})();
+</script>
+</body>
+</html>

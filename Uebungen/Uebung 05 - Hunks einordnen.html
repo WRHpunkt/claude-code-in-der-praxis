@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eine abgegrenzte Änderung über mehrere Dateien umsetzen</title>
+<style>
+  :root {
+    --ink: CanvasText;
+    --paper: Canvas;
+    --line: color-mix(in srgb, CanvasText 23%, Canvas);
+    --soft: color-mix(in srgb, CanvasText 5%, Canvas);
+    --accent: light-dark(#00675f, #82dfd0);
+    --wash: color-mix(in srgb, var(--accent) 12%, Canvas);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1080px; margin: auto; padding: clamp(14px, 4vw, 36px); }
+  h1, h2, h3, p { margin: 0 0 .65rem; }
+  h1 { font-size: clamp(24px, 4vw, 36px); line-height: 1.15; }
+  h2 { font-size: 21px; }
+  h3 { font-size: 15px; }
+  .eyebrow { font-weight: 700; font-size: 13px; color: var(--accent); }
+  button, select {
+    background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 7px; padding: .5rem .7rem; font: inherit;
+  }
+  button { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button[aria-current="step"], button[aria-pressed="true"], .primary {
+    border-color: var(--accent); background: var(--wash); color: var(--accent); font-weight: 700;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  nav, .toolbar, .choices { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .steps { margin: 1rem 0; }
+  .steps button, .tabs button { font-size: 13px; }
+  .panel, .review-box {
+    border: 1px solid var(--line); border-radius: 12px; padding: clamp(12px, 2.5vw, 22px);
+  }
+  .tabs { margin: .8rem 0; }
+  .footer { margin-top: 1rem; justify-content: space-between; }
+  .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  @media (max-width: 700px) { .comparison { grid-template-columns: minmax(0, 1fr); } }
+  figure { margin: 0; min-width: 0; }
+  figcaption { font-weight: 700; margin-bottom: .35rem; overflow-wrap: anywhere; }
+  code, pre, .diff-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  pre, .diff-code, .empty {
+    background: var(--soft); border: 1px solid var(--line); border-radius: 7px;
+    margin: 0 0 .7rem; font-size: 12px; overflow-x: auto;
+  }
+  pre, .empty { padding: .7rem; }
+  .diff-head, .diff-row { min-width: max-content; }
+  .diff-head { padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
+  .diff-row { display: grid; grid-template-columns: 2.4em 2.4em 1.4em auto; padding: .07rem .55rem; }
+  .diff-row .num { text-align: right; padding-right: .55em; }
+  .diff-row .mark { text-align: center; }
+  .diff-row code { white-space: pre; }
+  .added { background: var(--wash); color: var(--accent); }
+  .removed { background: var(--line); }
+  .hunks { margin: .65rem 0 1rem; }
+  .hunks button { flex: 0 1 11rem; font-size: 13px; }
+  .review-box { margin-top: .8rem; }
+  fieldset { margin: .6rem 0; padding: 0; border: 0; min-width: 0; }
+  legend { margin-bottom: .4rem; font-weight: 700; }
+  .choices label {
+    display: inline-flex; gap: .35em; align-items: center; border: 1px solid var(--line);
+    border-radius: 7px; padding: .4rem .6rem; cursor: pointer;
+  }
+  .choices label:has(input:checked) { background: var(--wash); border-color: var(--accent); }
+  input, progress { accent-color: var(--accent); }
+  progress { width: 7rem; }
+  .feedback:not(:empty) { margin-top: .8rem; padding: .65rem .8rem; border-left: 3px solid var(--accent); background: var(--soft); }
+  .feedback ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+  .decision label { display: block; font-weight: 700; margin: .75rem 0; }
+  .decision select { display: block; width: min(100%, 38rem); margin-top: .3rem; font-weight: 400; }
+  .note { font-size: 13px; }
+</style>
+</head>
+<body>
+<main id="lab">
+  <header>
+    <p class="eyebrow">Claude Code · Geführte Prüfung</p>
+    <h1>Eine abgegrenzte Änderung über mehrere Dateien umsetzen</h1>
+    <p>Erkläre jeden Hunk.</p>
+  </header>
+  <nav class="steps" id="steps" aria-label="Prüfschritte"></nav>
+  <section class="panel" id="stage" aria-labelledby="stage-title"></section>
+  <footer class="toolbar footer">
+    <button type="button" id="reset">Übung zurücksetzen</button>
+    <button type="button" class="primary" id="next"></button>
+  </footer>
+</main>
+<script>
+(() => {
+  const paths = ['src/notes.js', 'test/notes.test.js'];
+  const steps = ['Ausgangszustand sichern', 'Freigegebenen Umfang prüfen', 'Belege nach der Aufgabe ansehen', 'Hunks einordnen', 'Prüfentscheidung treffen'];
+  const tabs = ['Gesicherter Ausgangszustand', 'Freigegebener Plan', 'Git-Status nach der Aufgabe', '/diff', 'Ausgabe des gezielten Tests'];
+  const kinds = ['Schon vorhanden', 'Neu und freigegeben', 'Unerklärt'];
+  const hunks = [
+    { file: 0, old: 3, next: 3, header: '@@ -3,5 +3,5 @@', answer: 0,
+      why: 'Der gesicherte Ausgangszustand zeigt dieselbe Ersetzung des Präfixes mit denselben umgebenden Zeilen. Diese vorhandene Änderung der Benutzerin bleibt erhalten.',
+      lines: [
+        ' export function formatNote(note) {',
+        '   const title = note.title.trim();',
+        '-  return `Note: ${title}`;',
+        '+  return `Memo: ${title}`;',
+        ' }',
+        ' '
+      ] },
+    { file: 0, old: 17, next: 17, header: '@@ -17,5 +17,5 @@', answer: 1,
+      why: 'Der gesicherte Ausgangszustand enthält keine Änderung an der Prüfung. Der freigegebene Plan verlangt, dass diese Funktion Titel aus reinen Leerzeichen ablehnt.',
+      lines: [
+        ' export function validateTitle(title) {',
+        '-  if (title.length === 0) {',
+        '+  if (title.trim().length === 0) {',
+        "     throw new Error('Title is required');",
+        '   }',
+        ' }'
+      ] },
+    { file: 0, old: 29, next: 29, header: '@@ -29,5 +29,5 @@', answer: 2,
+      why: 'Das Standardlimit war im gesicherten Ausgangszustand nicht geändert, und der freigegebene Plan erwähnt es nicht. Der gezielte Test prüft die Seitenaufteilung nicht.',
+      lines: [
+        ' export function listNotes(notes, options = {}) {',
+        '-  const limit = options.limit ?? 20;',
+        '+  const limit = options.limit ?? 50;',
+        '   return notes.slice(0, limit);',
+        ' }',
+        ' '
+      ] },
+    { file: 1, old: 12, next: 12, header: '@@ -12,3 +12,7 @@', answer: 1,
+      why: 'Die Testdatei war im Ausgangszustand unverändert. Das ist der eine Regressionstest, den der freigegebene Plan nennt, und die Ausgabe des gezielten Tests zeigt, dass er besteht.',
+      lines: [
+        "   it('accepts a nonblank title', () => {",
+        "     expect(() => validateTitle('Ideas')).not.toThrow();",
+        '   });',
+        '+',
+        "+  it('rejects whitespace-only titles', () => {",
+        "+    expect(() => validateTitle('   ')).toThrow('Title is required');",
+        '+  });'
+      ] }
+  ];
+  const decisions = [
+    { label: 'Was solltest du erhalten?', options: ['Die gesicherte Änderung am Präfix', 'Nichts; die ganze Quelldatei auf HEAD zurücksetzen', 'Das neue Standardlimit'], answer: 0 },
+    { label: 'Was solltest du als Teil des Umfangs annehmen?', options: ['Jede Änderung in den beiden geänderten Dateien', 'Die Korrektur der Prüfung und ihren Regressionstest', 'Nur den Regressionstest'], answer: 1 },
+    { label: 'Was solltest du tun, bevor du die ganze Änderung annimmst?', options: ['Jetzt annehmen, weil der gezielte Test bestanden hat', 'Die ganze Quelldatei ohne Nachfrage zurücksetzen', 'Anhalten und fragen, warum sich das Standardlimit geändert hat'], answer: 2 }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = text => String(text).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+  let step, selected, evidenceByStep, answers, decisionAnswers, reviewFeedback, decisionFeedback;
+
+  function reset() {
+    step = 0;
+    selected = 0;
+    evidenceByStep = { 2: 2, 3: 3, 4: 3 };
+    answers = Array(hunks.length).fill(null);
+    decisionAnswers = decisions.map(() => '');
+    reviewFeedback = '';
+    decisionFeedback = '';
+    render();
+  }
+
+  function diff(hunk, heading) {
+    let old = hunk.old, next = hunk.next;
+    return `<figure>
+      <figcaption>${heading} · <code>${paths[hunk.file]}</code></figcaption>
+      <div class="diff-code" role="region" aria-label="${heading} Patch für ${paths[hunk.file]}" tabindex="0">
+        <div class="diff-head"><code>${hunk.header}</code> <span class="note">· Alte / neue Zeilen</span></div>
+        ${hunk.lines.map(line => {
+          const marker = line[0];
+          const before = marker === '+' ? '' : old++;
+          const after = marker === '-' ? '' : next++;
+          const cls = marker === '+' ? 'added' : marker === '-' ? 'removed' : '';
+          const label = marker === '+' ? 'Hinzugefügt' : marker === '-' ? 'Entfernt' : 'Kontext';
+          return `<div class="diff-row ${cls}" aria-label="${esc(`${label}. Alte Zeile ${before || 'keine'}, neue Zeile ${after || 'keine'}. ${line.slice(1)}`)}">
+            <span class="num" aria-hidden="true">${before}</span><span class="num" aria-hidden="true">${after}</span><span class="mark" aria-hidden="true">${marker}</span><code aria-hidden="true">${esc(line.slice(1))}</code>
+          </div>`;
+        }).join('')}
+      </div>
+    </figure>`;
+  }
+
+  function evidence(view) {
+    if (view === 0) return `
+      <p>Momentaufnahme vor der Umsetzung. Der Patch und das <code>/diff</code> nach der Aufgabe vergleichen das Arbeitsverzeichnis beide mit demselben Commit, <code>e31a9d2</code>.</p>
+      <pre aria-label="Gesicherte Liste geänderter Dateien">$ git status --short
+ M src/notes.js</pre>
+      ${diff(hunks[0], 'Gesicherter Ausgangszustand')}`;
+    if (view === 1) return `
+      <h3>Freigegebener Plan</h3>
+      <ol>
+        <li>In <code>src/notes.js</code> soll <code>validateTitle</code> Titel aus reinen Leerzeichen mit dem vorhandenen Fehler ablehnen.</li>
+        <li>In <code>test/notes.test.js</code> einen Regressionstest für einen Titel aus reinen Leerzeichen hinzufügen.</li>
+      </ol>
+      <p>Fremdes Verhalten und vorhandene Änderungen der Benutzerin bleiben unberührt.</p>`;
+    if (view === 2) return `
+      <p>Nach der Umsetzung haben zwei Dateien nicht vorgemerkte Änderungen. Der Status nennt die Dateien, aber nicht, wer welchen Hunk geändert hat oder ob er freigegeben war.</p>
+      <pre aria-label="Git-Status nach der Aufgabe">$ git status --short
+ M src/notes.js
+ M test/notes.test.js</pre>`;
+    if (view === 4) return `
+      <pre tabindex="0" aria-label="Ausgabe des gezielten Tests">$ npx vitest run test/notes.test.js -t "rejects whitespace-only titles"
+
+✓ test/notes.test.js
+  ✓ validateTitle &gt; rejects whitespace-only titles
+
+Test files  1 passed (1)
+Tests       1 passed | 1 skipped (2)</pre>
+      <p>Der bestandene Test bestätigt, dass reine Leerzeichen abgelehnt werden. Die Seitenaufteilung prüft er nicht, und er zeigt nicht, dass eine Änderung am Standardwert freigegeben war.</p>`;
+
+    const hunk = hunks[selected];
+    return `
+      <p>Patch des Arbeitsverzeichnisses gegen <code>e31a9d2</code>. Wähle einen Hunk, um ihn mit dem gesicherten Patch dieser Datei zu vergleichen.</p>
+      <nav class="hunks" aria-label="Hunks im Diff">
+        ${hunks.map((h, i) => `<button type="button" id="hunk-${i}" data-hunk="${i}" aria-pressed="${selected === i}">
+          Hunk ${i + 1} · ${paths[h.file].split('/')[1]}${answers[i] !== null ? ' ✓' : ''}
+        </button>`).join('')}
+      </nav>
+      <div class="comparison">
+        ${hunk.file === 0 ? diff(hunks[0], 'Vor der Aufgabe') : `<figure><figcaption>Vor der Aufgabe · <code>${paths[1]}</code></figcaption><p class="empty">Keine gesicherten Änderungen in dieser Datei.</p></figure>`}
+        ${diff(hunk, `Nach der Aufgabe · Hunk ${selected + 1}`)}
+      </div>`;
+  }
+
+  function evidenceTabs() {
+    const view = evidenceByStep[step];
+    return `<nav class="tabs" aria-label="Belegansichten">${tabs.map((name, i) => `
+      <button type="button" id="tab-${i}" data-tab="${i}" aria-pressed="${i === view}">${name}</button>`).join('')}</nav>
+      <section aria-label="${tabs[view]}">${evidence(view)}</section>`;
+  }
+
+  function classification() {
+    const count = answers.filter(x => x !== null).length;
+    return `<section class="review-box" aria-label="Hunks einordnen">
+      <div class="toolbar"><progress id="progress" max="4" value="${count}" aria-label="Eingeordnete Hunks"></progress>
+        <span id="count" aria-live="polite">${count} von 4 eingeordnet</span>
+      </div>
+      <fieldset>
+        <legend>Hunk ${selected + 1} einordnen · <code>${paths[hunks[selected].file]}</code></legend>
+        <div class="choices">${kinds.map((kind, i) => `<label><input type="radio" name="classification" value="${i}" ${answers[selected] === i ? 'checked' : ''}> ${kind}</label>`).join('')}</div>
+      </fieldset>
+      <div class="toolbar"><button type="button" class="primary" id="check">Prüfung kontrollieren</button>
+        ${evidenceByStep[step] !== 3 ? '<button type="button" data-tab="3">Zurück zu /diff</button>' : ''}
+      </div>
+      <div class="feedback" id="review-feedback" role="status">${reviewFeedback}</div>
+    </section>`;
+  }
+
+  function decision() {
+    return `<section class="review-box decision" aria-label="Entscheidung über die Annahme">
+      ${decisions.map((d, i) => `<label>${d.label}
+        <select data-decision="${i}">
+          <option value="">Aktion wählen</option>
+          ${d.options.map((option, j) => `<option value="${j}" ${decisionAnswers[i] === String(j) ? 'selected' : ''}>${option}</option>`).join('')}
+        </select>
+      </label>`).join('')}
+      <button type="button" id="check-decision" class="primary">Entscheidung prüfen</button>
+      <div class="feedback" id="decision-feedback" role="status">${decisionFeedback}</div>
+    </section>`;
+  }
+
+  function render(focusId) {
+    $('steps').innerHTML = steps.map((name, i) => `<button type="button" id="step-${i}" data-step="${i}" ${i === step ? 'aria-current="step"' : ''}>${i + 1}. ${name}</button>`).join('');
+    const prompts = [
+      'Im erfundenen Repository Fieldnotes gibt es schon eine nicht committete Änderung der Benutzerin. Lies den tatsächlichen Patch, nicht nur die Liste der geänderten Dateien.',
+      'Bevor du den Patch prüfst, stellst du fest, welche Verhaltensänderung und welcher Test freigegeben wurden.',
+      'Fang mit dem Status an, öffne dann /diff und die Ausgabe des gezielten Tests. Was belegt jedes einzelne Beweisstück tatsächlich?',
+      'Erkläre alle vier Hunks. Der Ausgangszustand zeigt, was schon da war, der Plan, was freigegeben wurde.',
+      'Claude Code meldet, dass der gezielte Test bestanden hat. Ist der ganze Patch bereit zur Annahme? Öffne bei Bedarf jeden Beleg noch einmal.'
+    ];
+    $('stage').innerHTML = `<h2 id="stage-title" tabindex="-1">${steps[step]}</h2><p>${prompts[step]}</p>` +
+      (step < 2 ? evidence(step) : evidenceTabs()) +
+      (step === 3 ? classification() : '') + (step === 4 ? decision() : '');
+    $('next').textContent = step === 4 ? 'Weiter: zurück zum Ausgangszustand' : 'Weiter: ' + steps[step + 1];
+    if (focusId) $(focusId)?.focus();
+  }
+
+  $('lab').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.step !== undefined) {
+      step = Number(button.dataset.step);
+      render(button.id);
+    } else if (button.dataset.tab !== undefined) {
+      evidenceByStep[step] = Number(button.dataset.tab);
+      render(`tab-${button.dataset.tab}`);
+    } else if (button.dataset.hunk !== undefined) {
+      selected = Number(button.dataset.hunk);
+      render(button.id);
+    } else if (button.id === 'next') {
+      step = (step + 1) % steps.length;
+      render('stage-title');
+    } else if (button.id === 'reset') {
+      reset();
+      $('stage-title').focus();
+    } else if (button.id === 'check') {
+      const scored = answers.filter((answer, i) => answer === hunks[i].answer).length;
+      reviewFeedback = `<strong>${scored} von 4 richtig.</strong><ul>` + hunks.map((h, i) => {
+        const answer = answers[i];
+        if (answer === null) return `<li>Hunk ${i + 1}: Noch nicht eingeordnet. Vergleiche den Patch mit dem Ausgangszustand und dem freigegebenen Plan.</li>`;
+        return `<li><strong>Hunk ${i + 1}: ${answer === h.answer ? 'Richtig' : 'Noch einmal ansehen'}.</strong> ${h.why}</li>`;
+      }).join('') + '</ul>';
+      $('review-feedback').innerHTML = reviewFeedback;
+    } else if (button.id === 'check-decision') {
+      const hints = [
+        'Vergleiche die Änderung am Präfix mit dem gesicherten Ausgangszustand. Sie gehört der Benutzerin.',
+        'Trenne mit dem freigegebenen Plan die Korrektur der Prüfung und den Test von anderen Änderungen.',
+        'Such in /diff die Änderung am Standardlimit. Frag nach, bevor du sie annimmst oder zurücknimmst.'
+      ];
+      const missed = decisions.map((d, i) => decisionAnswers[i] === String(d.answer) ? '' : hints[i]).filter(Boolean);
+      decisionFeedback = missed.length
+        ? '<strong>Überprüfe deine Entscheidung.</strong><ul>' + missed.map(hint => `<li>${hint}</li>`).join('') + '</ul>'
+        : '<strong>So noch nicht annehmbar.</strong> Die vorhandene Änderung am Präfix bleibt erhalten, die Korrektur der Prüfung und der Test gehören zum Umfang, und nach der Änderung am Standardlimit fragst du, bevor du den ganzen Patch annimmst.';
+      $('decision-feedback').innerHTML = decisionFeedback;
+    }
+  });
+
+  $('lab').addEventListener('change', event => {
+    const control = event.target;
+    if (control.name === 'classification') {
+      answers[selected] = Number(control.value);
+      const count = answers.filter(x => x !== null).length;
+      $('progress').value = count;
+      $('count').textContent = `${count} von 4 eingeordnet`;
+      const hunkButton = $(`hunk-${selected}`);
+      if (hunkButton && !hunkButton.textContent.includes('✓')) hunkButton.append(' ✓');
+      reviewFeedback = '';
+      $('review-feedback').textContent = '';
+    } else if (control.dataset.decision !== undefined) {
+      decisionAnswers[Number(control.dataset.decision)] = control.value;
+      decisionFeedback = '';
+      $('decision-feedback').textContent = '';
+    }
+  });
+
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eine unbekannte Codebasis erkunden</title>
+<style>
+  :root {
+    --ink: CanvasText;
+    --paper: Canvas;
+    --accent: light-dark(#005e54, #83decc);
+    --muted: color-mix(in srgb, var(--ink) 72%, var(--paper));
+    --line: color-mix(in srgb, var(--ink) 28%, var(--paper));
+    --surface: color-mix(in srgb, var(--ink) 5%, var(--paper));
+    --selected: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 920px; margin: auto; padding: clamp(14px, 4vw, 36px); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin-block: 4px 8px; }
+  h2 { font-size: 23px; margin-bottom: 4px; }
+  h3 { font-size: 15px; }
+  .eyebrow, .hint, small { color: var(--muted); font-size: 13px; }
+  .eyebrow { font-weight: 650; }
+  .steps, .row, .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .steps { margin-block: 22px 12px; }
+  button, select, input, textarea { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }
+  button { padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-current="step"], button[aria-pressed="true"], .primary {
+    border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 650;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .panel { border: 1px solid var(--line); border-radius: 14px; padding: clamp(14px, 3vw, 24px); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; margin-top: 16px; }
+  .box { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+  .stack { display: grid; gap: 10px; }
+  .spaced { margin-top: 14px; }
+  label { display: grid; gap: 4px; font-weight: 650; }
+  input, select, textarea { padding: 7px 9px; min-width: 0; width: 100%; }
+  textarea { resize: vertical; }
+  pre, code, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .terminal { display: grid; gap: 9px; align-content: start; }
+  .terminal .stdout { border-top: 1px solid var(--line); padding-top: 9px; }
+  .marker { color: var(--muted); font-style: italic; }
+  .source { overflow-x: auto; margin-block: 10px; display: grid; padding: 4px; }
+  .source button { border-radius: 4px; border: 1px solid transparent; text-align: left; background: transparent; padding: 3px 6px; white-space: pre; }
+  .source button:hover { border-color: var(--accent); }
+  .source button[aria-pressed="true"] { border-color: var(--accent); background: var(--selected); }
+  .line-number { display: inline-block; width: 3ch; color: var(--muted); }
+  .status { font-weight: 650; }
+  .pass { color: var(--accent); }
+  .status ul { font-weight: 400; margin-block: 6px 0; padding-left: 22px; }
+  footer { margin-top: 12px; display: flex; justify-content: flex-end; }
+  [hidden] { display: none !important; }
+  @media (max-width: 650px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Eine unbekannte Codebasis erkunden</p>
+    <h1>Was zeigt list, wenn nichts passt?</h1>
+    <p class="hint">Ein simuliertes Kommandozeilenprogramm in einem Beispiel-Repository. Verfolge das Verhalten nach und schreib dann eine Übergabe, die eine andere Sitzung nachspielen kann.</p>
+  </header>
+
+  <nav class="steps" aria-label="Schritte der Übung">
+    <button type="button" data-step="0" aria-controls="run" aria-current="step">1. Befehl ausführen</button>
+    <button type="button" data-step="1" aria-controls="trace">2. Verhalten nachverfolgen</button>
+    <button type="button" data-step="2" aria-controls="write">3. Übergabe schreiben</button>
+    <button type="button" data-step="3" aria-controls="replay">4. Nachspielen</button>
+  </nav>
+
+  <section class="panel" id="run" aria-labelledby="run-title">
+    <h2 id="run-title" tabindex="-1">Befehl ausführen</h2>
+    <p>Führe den Standardfall aus. Stell den Filter auf <code>done</code>, ohne die Aufgaben zu ändern, und probiere denselben Filter dann mit dem leeren Testdatensatz.</p>
+    <div class="grid">
+      <div class="box stack">
+        <h3>Aufgaben-Vorgabe</h3>
+        <div class="row" role="group" aria-label="Aufgaben-Vorgabe">
+          <button type="button" data-fixture="fixtures/open.json" aria-pressed="true">Zwei offene Aufgaben</button>
+          <button type="button" data-fixture="fixtures/empty.json" aria-pressed="false">Keine Aufgaben</button>
+        </div>
+        <pre id="fixture-preview"></pre>
+        <label for="filter">Statusfilter</label>
+        <select id="filter"><option value="all">all</option><option value="open">open</option><option value="done">done</option></select>
+        <div><button type="button" class="primary" id="run-button">Befehl ausführen</button></div>
+      </div>
+      <div class="box terminal" aria-live="polite">
+        <h3>Terminal · Hauptordner des Repositorys</h3>
+        <pre id="command-preview"></pre>
+        <div class="stdout">
+          <small>Standardausgabe</small>
+          <pre id="run-output"></pre>
+          <p class="marker" id="run-marker">Noch nicht ausgeführt.</p>
+        </div>
+        <p class="hint" id="counts"></p>
+        <div class="row"><button type="button" id="capture" disabled>Lauf in die Übergabe kopieren</button></div>
+        <p class="hint" id="capture-status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="trace" aria-labelledby="trace-title" hidden>
+    <h2 id="trace-title" tabindex="-1">Verhalten nachverfolgen</h2>
+    <p>Fang beim Einstiegspunkt des Programms an. Hefte die Zeile an, die die Aufgaben filtert, und die Zeile, die entscheidet, was ausgegeben wird, wenn die gefilterte Liste leer ist. Prüfe, welchen Fall die Tests absichern.</p>
+    <div class="tabs spaced" role="group" aria-label="Dateien im Repository" id="files"></div>
+    <div class="box source" id="source" role="group" aria-label="Quellzeilen; zum Anheften anklicken"></div>
+    <p class="hint" id="pins" aria-live="polite">Keine Zeilen angeheftet.</p>
+  </section>
+
+  <section class="panel" id="write" aria-labelledby="write-title" hidden>
+    <h2 id="write-title" tabindex="-1">Übergabe schreiben</h2>
+    <p>Beschreib den Fall, in dem es Aufgaben gibt, aber keine passt. Nenne den Testdatensatz, statt auf die Bedienelemente zu verweisen. Du kannst einen Lauf kopieren und ihn hier bearbeiten.</p>
+    <form id="handoff" class="stack spaced">
+      <label>Pfad des Testdatensatzes <input id="setup" class="mono" spellcheck="false" placeholder="fixtures/…"></label>
+      <label>Befehl, ausgeführt im Hauptordner <input id="claimed-command" class="mono" spellcheck="false" placeholder="node cli.js …"></label>
+      <label>Genaue Standardausgabe als JSON-String
+        <textarea id="claimed-output" class="mono" rows="2" spellcheck="false" aria-describedby="output-help"></textarea>
+      </label>
+      <p class="hint" id="output-help">Schreib <code>""</code> für null Bytes und <code>\n</code> für einen Zeilenumbruch. Ein leeres Feld ist eine fehlende Angabe.</p>
+      <label>Belegstellen <input id="refs" class="mono" spellcheck="false" aria-describedby="refs-help" placeholder="datei.js:zeile, datei.js:zeile"></label>
+      <div class="row"><button type="button" id="insert-pins" disabled>Angeheftete Zeilen einfügen</button><small id="refs-help">Nenne sowohl den Filter als auch die Entscheidung über die Ausgabe.</small></div>
+      <label>Remaining uncertainty
+        <textarea id="uncertainty" rows="2" placeholder="Notiere, was du nicht geprüft hast, falls es so etwas gibt."></textarea>
+      </label>
+    </form>
+  </section>
+
+  <section class="panel" id="replay" aria-labelledby="replay-title" hidden>
+    <h2 id="replay-title" tabindex="-1">Nachspielen</h2>
+    <p>Das Nachspielen beginnt im Hauptordner des Repositorys und nutzt nur Testdatensatz und Befehl aus der Übergabe. Die Bedienelemente zum Ausführen werden ignoriert, und die Ausgabe wird Zeichen für Zeichen verglichen, auch die Zeilenumbrüche.</p>
+    <div class="row spaced">
+      <button type="button" class="primary" id="check">Übergabe nachspielen</button>
+      <button type="button" id="dig" hidden>Eine Verhaltensänderung erkunden</button>
+    </div>
+    <div class="box spaced" id="replay-result" role="status" hidden></div>
+  </section>
+
+  <footer><button type="button" id="next">Weiter: Verhalten nachverfolgen</button></footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const fixtures = {
+    'fixtures/open.json': [
+      { title: 'Draft agenda', status: 'open' },
+      { title: 'Send notes', status: 'open' }
+    ],
+    'fixtures/empty.json': []
+  };
+
+  function filterTasks(tasks, status) {
+    return tasks.filter(task => status === 'all' || task.status === status);
+  }
+
+  function renderList(tasks, matches) {
+    if (tasks.length === 0) return 'No tasks yet.\n';
+    if (matches.length === 0) return '';
+    return matches.map(task => task.title).join('\n') + '\n';
+  }
+
+  const sources = {
+    'cli.js': [
+      "const { readFileSync } = require('node:fs');",
+      "const { filterTasks, renderList } = require('./list');",
+      '',
+      "const [fixture, status = 'all'] = process.argv.slice(2);",
+      "const tasks = JSON.parse(readFileSync(fixture, 'utf8'));",
+      'const matches = filterTasks(tasks, status);',
+      'process.stdout.write(renderList(tasks, matches));'
+    ].join('\n'),
+    'list.js': [filterTasks.toString(), renderList.toString(),
+      'module.exports = { filterTasks, renderList };'].join('\n\n'),
+    'list.test.js': String.raw`const test = require('node:test');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+
+const run = (fixture, status) =>
+  execFileSync(process.execPath, ['cli.js', fixture, status], { encoding: 'utf8' });
+
+test('prints titles for matching tasks', () => {
+  assert.equal(run('fixtures/open.json', 'all'), 'Draft agenda\nSend notes\n');
+});
+
+test('prints nothing when existing tasks do not match', () => {
+  assert.equal(run('fixtures/open.json', 'done'), '');
+});
+
+test('prints a message when there are no tasks', () => {
+  assert.equal(run('fixtures/empty.json', 'done'), 'No tasks yet.\n');
+});`
+  };
+  const makeRef = (file, index) => `${file}:${index + 1}`;
+  const listLines = sources['list.js'].split('\n');
+  const filterRef = makeRef('list.js', listLines.findIndex(line => line.includes('return tasks.filter')));
+  const outputRef = makeRef('list.js', listLines.findIndex(line => line.includes('matches.length === 0')));
+
+  const sections = ['run', 'trace', 'write', 'replay'];
+  const nextLabels = ['Weiter: Verhalten nachverfolgen', 'Weiter: Übergabe schreiben', 'Weiter: Nachspielen', 'Zurück zu „Befehl ausführen“'];
+  const steps = [...document.querySelectorAll('[data-step]')];
+  let step = 0;
+  let fixture = 'fixtures/open.json';
+  let lastRun = null;
+  let file = 'cli.js';
+  const pinned = new Set();
+
+  function go(index) {
+    step = index;
+    sections.forEach((id, i) => {
+      $(id).hidden = i !== index;
+      if (i === index) steps[i].setAttribute('aria-current', 'step');
+      else steps[i].removeAttribute('aria-current');
+    });
+    $('next').textContent = nextLabels[index];
+    $(`${sections[index]}-title`).focus({ preventScroll: true });
+  }
+  steps.forEach((button, i) => button.onclick = () => go(i));
+  $('next').onclick = () => go((step + 1) % sections.length);
+
+  const command = (path, status) => `node cli.js ${path} ${status}`;
+  function execute(path, status) {
+    const tasks = fixtures[path];
+    const matches = filterTasks(tasks, status);
+    return { path, status, tasks: tasks.length, matches: matches.length, output: renderList(tasks, matches) };
+  }
+
+  function preview() {
+    $('fixture-preview').textContent = fixture + '\n' + JSON.stringify(fixtures[fixture], null, 2);
+    $('command-preview').textContent = '$ ' + command(fixture, $('filter').value);
+    $('run-output').textContent = '';
+    $('run-marker').hidden = false;
+    $('run-marker').textContent = 'Noch nicht ausgeführt.';
+    $('counts').textContent = '';
+    $('capture-status').textContent = '';
+    $('capture').disabled = true;
+    lastRun = null;
+  }
+
+  const presets = [...document.querySelectorAll('[data-fixture]')];
+  presets.forEach(button => button.onclick = () => {
+    fixture = button.dataset.fixture;
+    presets.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    preview();
+  });
+  $('filter').onchange = preview;
+  $('run-button').onclick = () => {
+    lastRun = execute(fixture, $('filter').value);
+    $('run-output').textContent = lastRun.output;
+    $('run-marker').hidden = lastRun.output !== '';
+    $('run-marker').textContent = 'Keine Ausgabe (0 Bytes)';
+    $('counts').textContent = `${lastRun.tasks} Aufgaben im Testdatensatz · ${lastRun.matches} passend (Zählung der Übung, keine Ausgabe des Programms)`;
+    $('capture').disabled = false;
+    $('capture-status').textContent = '';
+  };
+
+  function invalidateReplay() {
+    $('replay-result').hidden = true;
+    $('dig').hidden = true;
+  }
+  $('capture').onclick = () => {
+    if (!lastRun) return;
+    $('setup').value = lastRun.path;
+    $('claimed-command').value = command(lastRun.path, lastRun.status);
+    $('claimed-output').value = JSON.stringify(lastRun.output);
+    $('capture-status').textContent = 'Testdatensatz, Befehl und genaue Ausgabe in die Übergabe kopiert.';
+    invalidateReplay();
+  };
+
+  const fileButtons = {};
+  Object.keys(sources).forEach(name => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.className = 'mono';
+    button.onclick = () => { file = name; showSource(); };
+    fileButtons[name] = button;
+    $('files').append(button);
+  });
+  function updatePins() {
+    $('pins').textContent = pinned.size ? `Angeheftet: ${[...pinned].join(', ')}` : 'Keine Zeilen angeheftet.';
+    $('insert-pins').disabled = !pinned.size;
+  }
+  function showSource() {
+    Object.entries(fileButtons).forEach(([name, button]) => button.setAttribute('aria-pressed', String(name === file)));
+    $('source').setAttribute('aria-label', `Quellzeilen von ${file}; zum Anheften anklicken`);
+    $('source').replaceChildren();
+    sources[file].split('\n').forEach((line, index) => {
+      const ref = makeRef(file, index);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mono';
+      button.setAttribute('aria-label', `${ref}: ${line.trim() || 'leere Zeile'}`);
+      button.setAttribute('aria-pressed', String(pinned.has(ref)));
+      const number = document.createElement('span');
+      number.className = 'line-number';
+      number.textContent = index + 1;
+      button.append(number, document.createTextNode(line || ' '));
+      button.onclick = () => {
+        if (pinned.has(ref)) pinned.delete(ref);
+        else pinned.add(ref);
+        button.setAttribute('aria-pressed', String(pinned.has(ref)));
+        updatePins();
+      };
+      $('source').append(button);
+    });
+  }
+
+  const readRefs = () => $('refs').value.trim().split(/[\s,]+/).filter(Boolean);
+  $('insert-pins').onclick = () => {
+    $('refs').value = [...new Set([...readRefs(), ...pinned])].join(', ');
+    invalidateReplay();
+  };
+  $('handoff').addEventListener('input', invalidateReplay);
+  $('handoff').addEventListener('submit', event => event.preventDefault());
+
+  $('check').onclick = () => {
+    const problems = [];
+    const path = $('setup').value.trim();
+    const cmd = $('claimed-command').value.trim();
+    const tokens = cmd.match(/^node[ \t]+cli\.js[ \t]+(\S+)(?:[ \t]+(all|open|done))?$/);
+    if (!own(fixtures, path)) problems.push('Nenne einen Testdatensatz: fixtures/open.json oder fixtures/empty.json.');
+    if (!tokens) problems.push('Gib einen nachspielbaren Befehl an: node cli.js, gefolgt vom Pfad des Testdatensatzes und einem Filter (all, open oder done). Ohne Filter gilt all.');
+    else if (tokens[1] !== path) problems.push('Der Befehl muss denselben Testdatensatz nennen wie die Angabe darüber.');
+
+    let claim;
+    try {
+      claim = JSON.parse($('claimed-output').value);
+      if (typeof claim !== 'string') throw new Error();
+    } catch {
+      problems.push('Gib die genaue Ausgabe als JSON-String an. Schreib "", wenn nichts ausgegeben wurde.');
+    }
+
+    let observed;
+    if (own(fixtures, path) && tokens && tokens[1] === path) {
+      observed = execute(path, tokens[2] || 'all');
+      if (observed.tasks === 0) problems.push('Das ist ein Testdatensatz mit leerem Repository, keine gefilterte Liste ohne Treffer. Nimm einen Testdatensatz, der Aufgaben enthält.');
+      else if (observed.matches > 0) problems.push('Dieser Befehl findet mindestens eine Aufgabe. Wähle einen Filter, zu dem keine der vorhandenen Aufgaben passt.');
+      if (typeof claim === 'string' && claim !== observed.output) problems.push('Die angegebene Ausgabe weicht vom Nachspielen ab. Vergleiche Zeichen und Zeilenenden.');
+    }
+
+    const refs = readRefs();
+    if (!refs.includes(filterRef) || !refs.includes(outputRef)) {
+      problems.push('Nenne die genaue Filterzeile und den Zweig für die Ausgabe ohne Treffer. Hefte beide in der Nachverfolgung an und füge ihre Belegstellen ein.');
+    }
+    const invalidRefs = refs.some(ref => {
+      const parts = ref.match(/^([^:]+):([1-9]\d*)$/);
+      return !parts || !own(sources, parts[1]) || Number(parts[2]) > sources[parts[1]].split('\n').length;
+    });
+    if (invalidRefs) problems.push('Mindestens eine Belegstelle verweist auf keine Quellzeile in diesem Beispiel.');
+
+    const result = $('replay-result');
+    const heading = document.createElement('p');
+    heading.className = problems.length ? 'status' : 'status pass';
+    heading.textContent = problems.length ? 'Muss überarbeitet werden' : 'Übergabe nachvollzogen';
+    result.replaceChildren(heading);
+    if (observed) {
+      const actual = document.createElement('pre');
+      actual.textContent = 'Ausgabe beim Nachspielen: ' + JSON.stringify(observed.output) +
+        (observed.output === '' ? ' (0 Bytes)' : '') +
+        `\nTestdatensatz: ${observed.tasks} Aufgaben · ${observed.matches} passend`;
+      result.append(actual);
+    }
+    if (problems.length) {
+      const list = document.createElement('ul');
+      problems.forEach(problem => {
+        const item = document.createElement('li');
+        item.textContent = problem;
+        list.append(item);
+      });
+      result.append(list);
+    }
+    result.hidden = false;
+    $('dig').hidden = problems.length > 0 || typeof sendPrompt !== 'function';
+  };
+  $('dig').onclick = () => {
+    if (typeof sendPrompt === 'function') sendPrompt('Wie würde ich eine neue Meldung für „keine Treffer“ testen, ohne das Verhalten bei leerem Repository zu ändern?');
+  };
+
+  preview();
+  showSource();
+})();
+</script>
+</body>
+</html>

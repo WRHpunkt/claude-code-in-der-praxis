@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm test)", "Bash(node --test)", "mcp__claude-code-docs__*"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Edit(/data/**)", "Edit(/tests/fixtures/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-data.js" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/run-tests.js" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Änderung festlegen und einen Plan prüfen</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root { --ink: CanvasText; --paper: Canvas; --line: color-mix(in srgb, CanvasText 24%, Canvas); --soft: color-mix(in srgb, CanvasText 6%, Canvas); --accent: light-dark(#174db2, #a9c5ff); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: 52rem; max-width: 100%; margin: auto; padding: clamp(1rem, 4vw, 2rem); }
+  h1, h2, h3, p { margin: 0 0 .65rem; }
+  h1 { font-size: clamp(1.65rem, 4vw, 2.45rem); line-height: 1.15; letter-spacing: -.035em; }
+  h2 { font-size: 1.45rem; line-height: 1.25; }
+  h3 { font-size: 1rem; }
+  small { font-size: .82rem; }
+  .eyebrow { font-size: .8rem; font-weight: 700; color: var(--accent); }
+  .badge { display: inline-block; border: 1px solid var(--line); border-radius: 2rem; padding: .2rem .7rem; font-size: .82rem; font-weight: 650; }
+  .steps { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; margin: 1.2rem 0; list-style: none; }
+  .steps li { border: 1px solid var(--line); border-radius: 2rem; padding: .3rem .6rem; font-size: .78rem; }
+  .steps li[aria-current="step"] { border-color: var(--accent); color: var(--accent); font-weight: 750; }
+  .panel { padding: clamp(.9rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; margin: .85rem 0; }
+  .card, pre, .note { background: var(--soft); border-radius: .5rem; padding: .65rem .8rem; }
+  .card p:last-child, .note p:last-child { margin-bottom: 0; }
+  pre { margin: .45rem 0 .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  code { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .9em; }
+  .card pre { padding: 0; margin: 0; background: transparent; }
+  fieldset { border: 0; padding: 0; margin: .95rem 0 .55rem; min-width: 0; }
+  legend { font-weight: 700; margin-bottom: .4rem; }
+  label.choice { display: flex; align-items: flex-start; gap: .55rem; border: 1px solid var(--line); padding: .6rem .7rem; border-radius: .5rem; margin-bottom: .45rem; cursor: pointer; }
+  label.choice:has(input:checked) { border-color: var(--accent); }
+  input { accent-color: var(--accent); flex: none; margin-top: .33rem; }
+  .note { border-inline-start: .2rem solid var(--accent); margin: .7rem 0 0; }
+  .note ul { margin: .35rem 0 0; padding-inline-start: 1.2rem; }
+  details { margin-top: .55rem; border: 1px solid var(--line); border-radius: .5rem; padding: .55rem .7rem; }
+  summary { cursor: pointer; font-weight: 650; }
+  details p:last-child { margin-bottom: 0; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: .9rem; }
+  .actions .forward { margin-inline-start: auto; }
+  button { font: inherit; font-weight: 650; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; background: var(--paper); color: var(--ink); cursor: pointer; }
+  button.primary { color: var(--accent); border-color: var(--accent); }
+  button:disabled { opacity: .56; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .hint { margin: .65rem 0 0; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Übungs-Repository · Geführte Simulation</p>
+    <h1>Die Änderung festlegen und einen Plan prüfen</h1>
+    <p>Eine Sitzung im Plan-Modus simulieren</p>
+    <span class="badge">Keine Dateien geändert</span>
+  </header>
+
+  <ol class="steps" aria-label="Fortschritt">
+    <li aria-current="step">1. Ergebnis festlegen</li>
+    <li>2. Prompt wählen</li>
+    <li>3. Repository untersuchen</li>
+    <li>4. Plan prüfen</li>
+    <li>5. Über das Weitermachen entscheiden</li>
+  </ol>
+
+  <section class="panel" aria-labelledby="outcome-title">
+    <h2 id="outcome-title" tabindex="-1">Ergebnis festlegen</h2>
+    <p>Der Befehl <code>tasks list</code> bekommt eine optionale Option <code>--json</code>. Ohne die Option bleibt die bisherige Ausgabe.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Vorher: einfache Liste</h3>
+        <pre><code>$ tasks list
+Inbox
+Today</code></pre>
+      </div>
+      <div class="card">
+        <h3>Nachher: JSON auf Wunsch</h3>
+        <pre><code>$ tasks list --json
+["Inbox","Today"]</code></pre>
+      </div>
+    </div>
+    <small>Alle Pfade, Befehle und Ausgaben in dieser Anleitung sind simuliert.</small>
+    <fieldset>
+      <legend>Welches Abnahmekriterium würdest du testen?</legend>
+      <label class="choice"><input type="radio" name="outcome" value="default"><span><code>tasks list</code> gibt standardmäßig ein JSON-Array aus.</span></label>
+      <label class="choice"><input type="radio" name="outcome" value="both"><span><code>tasks list --json</code> gibt dieselben Aufgabennamen als JSON-Array aus, und <code>tasks list</code> gibt weiter einen Namen pro Zeile aus.</span></label>
+    </fieldset>
+    <div id="outcome-feedback" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="prompt-title" hidden>
+    <h2 id="prompt-title" tabindex="-1">Prompt wählen</h2>
+    <p>Bitte Claude Code, die Änderung zu untersuchen, bevor es sie umsetzt.</p>
+    <fieldset>
+      <legend>Einen Prompt an die simulierte Sitzung schicken</legend>
+      <label class="choice"><input type="radio" name="prompt" value="partial"><span><strong>Befehl und Formatierer untersuchen.</strong> „Untersuche für <code>tasks list --json</code> die Registrierung des Befehls und den aktuellen Listen-Formatierer. Nenne die wahrscheinlichen Änderungsstellen. Bearbeite keine Dateien.“</span></label>
+      <label class="choice"><input type="radio" name="prompt" value="bounded"><span><strong>Untersuchen, dann einen Plan vorlegen.</strong> „Untersuche für <code>tasks list --json</code> die Registrierung des Befehls, den aktuellen Listen-Formatierer und die Tests des Programms. Nenne die wahrscheinlichen Änderungsstellen und einen gezielten Prüfbefehl mit erwartetem Ergebnis. Die Standardausgabe bleibt erhalten. Ändere keine Dateien.“</span></label>
+      <label class="choice"><input type="radio" name="prompt" value="implement"><span><strong>Sofort umsetzen.</strong> „Füge <code>tasks list</code> jetzt <code>--json</code> hinzu. Aktualisiere die Tests und nimm die Änderungen vor.“</span></label>
+    </fieldset>
+    <div id="prompt-feedback" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="inspect-title" hidden>
+    <h2 id="inspect-title" tabindex="-1">Repository untersuchen</h2>
+    <p><strong>Claude Code · Simulierter Verlauf:</strong> „Ich lese den Befehl, den Formatierer und die Tests und lege dann einen Plan vor, ohne etwas zu bearbeiten.“</p>
+    <p class="hint">Öffne jeden Leseschritt, um zu sehen, worauf der Plan beruht.</p>
+    <details>
+      <summary>Registrierung des Befehls gelesen · <code>src/cli/list.js</code></summary>
+      <pre><code>program.command('list').action(() =&gt; {
+  const names = loadTaskNames();
+  process.stdout.write(formatList(names));
+});</code></pre>
+      <p>Der Handler hat die Namen schon, bevor er sie formatiert, registriert aber keine Option <code>--json</code>.</p>
+    </details>
+    <details>
+      <summary>Aktuellen Formatierer gelesen · <code>src/format/list.js</code></summary>
+      <pre><code>export function formatList(names) {
+  return names.map(name =&gt; `${name}\n`).join('');
+}</code></pre>
+      <p>Der Formatierer erzeugt schon die einfache Ausgabe, die erhalten bleiben soll.</p>
+    </details>
+    <details>
+      <summary>Tests des Programms gelesen · <code>test/cli/list.test.js</code></summary>
+      <pre><code>test('list prints one name per line', () =&gt; {
+  assert.equal(run('list'), 'Inbox\nToday\n');
+});</code></pre>
+      <p>Der vorhandene Test prüft die einfache Ausgabe genau. Einen JSON-Fall gibt es nicht.</p>
+    </details>
+    <p class="hint" id="read-count" aria-live="polite">0 von 3 Leseschritten geöffnet.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="review-title" hidden>
+    <h2 id="review-title" tabindex="-1">Plan prüfen</h2>
+    <p>Prüfe, ob jede vorgeschlagene Änderung aus etwas folgt, das Claude Code gelesen hat.</p>
+    <div class="grid">
+      <article class="card">
+        <h3>Wahrscheinliche Änderung · Befehl</h3>
+        <p><code>src/cli/list.js</code></p>
+        <p>Der Handler hat die Namen, aber keine Option. <code>--json</code> registrieren und die Namen nur dann als JSON ausgeben, wenn die Option angegeben ist. Sonst weiter den aktuellen Formatierer aufrufen.</p>
+      </article>
+      <article class="card">
+        <h3>Nur gelesen · Formatierer</h3>
+        <p><code>src/format/list.js</code></p>
+        <p>Er gibt schon einen Namen pro Zeile aus, also bleibt er unverändert.</p>
+      </article>
+      <article class="card">
+        <h3>Wahrscheinliche Änderung · Tests des Programms</h3>
+        <p><code>test/cli/list.test.js</code></p>
+        <p>Den vorhandenen Test für die einfache Ausgabe behalten. Einen Fall hinzufügen, der die Ausgabe von <code>--json</code> einliest und die Namen in ihrer Reihenfolge prüft.</p>
+      </article>
+    </div>
+    <div class="note">
+      <h3>Gezielte Prüfung · Simuliert</h3>
+      <pre><code>node --test test/cli/list.test.js</code></pre>
+      <p><strong>Erwartet:</strong> Beide Tests bestehen: Die einfache Ausgabe ist unverändert, und die JSON-Ausgabe ergibt eingelesen <code>["Inbox","Today"]</code>.</p>
+      <p id="revision-note" hidden><strong>Überarbeitung:</strong> Beide Aufrufe mit denselben vorbereiteten Aufgaben ausführen. Das eingelesene JSON mit dem erwarteten Array vergleichen, damit unwichtige Leerzeichen den Test nicht beeinflussen. Für die einfache Ausgabe die genaue Prüfung der Standardausgabe behalten.</p>
+    </div>
+    <fieldset>
+      <legend>Prüfliste</legend>
+      <label class="choice"><input type="checkbox" name="review"><span>Der Plan trennt wahrscheinliche Änderungen von Dateien, die nur gelesen wurden.</span></label>
+      <label class="choice"><input type="checkbox" name="review"><span>Der Plan erhält die Standardausgabe und fügt JSON nur auf Wunsch hinzu.</span></label>
+      <label class="choice"><input type="checkbox" name="review"><span>Der gezielte Testbefehl prüft beide Ergebnisse.</span></label>
+    </fieldset>
+    <p class="hint">Ist etwas unklar, kannst du im nächsten Schritt eine Überarbeitung anfordern, ohne jedes Kästchen abzuhaken.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="decide-title" hidden>
+    <h2 id="decide-title" tabindex="-1">Über das Weitermachen entscheiden</h2>
+    <p>Dateien zu lesen und Änderungen vorzuschlagen war keine Freigabe zur Umsetzung. Diese Entscheidung triffst du getrennt.</p>
+    <p id="review-status"></p>
+    <div class="actions">
+      <button type="button" id="revise">Überarbeitung anfordern</button>
+      <button type="button" class="primary" id="authorize">Umsetzung freigeben</button>
+    </div>
+    <div id="decision-feedback" aria-live="polite"></div>
+  </section>
+
+  <nav class="actions" aria-label="Steuerung">
+    <button type="button" id="back">Zurück</button>
+    <button type="button" id="reset">Zurücksetzen</button>
+    <button type="button" id="next" class="primary forward">Weiter</button>
+  </nav>
+</main>
+<script>
+  const panels = [...document.querySelectorAll('.panel')];
+  const steps = [...document.querySelectorAll('.steps li')];
+  const reads = [...document.querySelectorAll('details')];
+  const checks = [...document.querySelectorAll('[name="review"]')];
+  const byId = id => document.getElementById(id);
+  const selected = name => document.querySelector(`[name="${name}"]:checked`)?.value;
+  const visited = new Set();
+  let step = 0;
+  let authorized = false;
+
+  function note(id, text) {
+    const target = byId(id);
+    target.replaceChildren();
+    if (text) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = text;
+      target.append(p);
+    }
+  }
+
+  function update() {
+    const reviewed = checks.every(check => check.checked);
+    byId('back').disabled = step === 0;
+    byId('next').disabled = [
+      selected('outcome') !== 'both',
+      selected('prompt') !== 'bounded',
+      visited.size !== reads.length,
+      false,
+      false
+    ][step];
+    byId('next').textContent = step === 4 ? 'Weiter: von vorn beginnen' : 'Weiter';
+    byId('read-count').textContent = `${visited.size} von ${reads.length} Leseschritten geöffnet.`;
+    byId('authorize').disabled = !reviewed || authorized;
+    byId('revise').disabled = authorized;
+    byId('review-status').textContent = reviewed
+      ? 'Prüfliste vollständig. Gib nur frei, wenn der Plan fertig ist.'
+      : 'Prüfliste unvollständig. Geh zurück und prüfe den Plan oder fordere eine Überarbeitung an.';
+  }
+
+  function show(index, focus = true) {
+    step = index;
+    panels.forEach((panel, i) => { panel.hidden = i !== index; });
+    steps.forEach((item, i) => {
+      if (i === index) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+    update();
+    if (focus) panels[index].querySelector('h2').focus();
+  }
+
+  document.querySelectorAll('[name="outcome"]').forEach(input => {
+    input.addEventListener('change', () => {
+      note('outcome-feedback', input.value === 'both'
+        ? 'Damit hast du zwei beobachtbare Prüfungen: das Verhalten auf Wunsch und den unveränderten Standard.'
+        : 'Das würde bestehendes Verhalten ändern. Such ein Ergebnis, das die Option prüft und den Standard schützt.');
+      update();
+    });
+  });
+
+  const promptNotes = {
+    partial: 'Teilweiser Plan: Der Prompt verlangt, Registrierung und Formatierer zu untersuchen, wahrscheinliche Änderungsstellen zu nennen und nichts zu bearbeiten. Die Tests des Programms und ein Prüfschritt fehlen.',
+    bounded: 'Bereit für den Plan-Modus: Der Prompt nennt alle drei Untersuchungsziele, verlangt wahrscheinliche Änderungsstellen und einen Prüfbefehl mit erwartetem Ergebnis und sagt ausdrücklich, dass nichts bearbeitet wird.',
+    implement: 'Das verlangt sofortige Änderungen. Tests zu aktualisieren ist nicht dasselbe, wie sie vorher zu untersuchen. Der Prompt verlangt weder, Registrierung oder Formatierer zu untersuchen, noch wahrscheinliche Änderungsstellen oder eine Prüfung vor dem Bearbeiten.'
+  };
+  document.querySelectorAll('[name="prompt"]').forEach(input => {
+    input.addEventListener('change', () => {
+      note('prompt-feedback', promptNotes[input.value]);
+      update();
+    });
+  });
+
+  reads.forEach(entry => {
+    entry.addEventListener('toggle', () => {
+      if (entry.open) visited.add(entry);
+      update();
+    });
+  });
+  checks.forEach(check => check.addEventListener('change', update));
+
+  function reset() {
+    document.querySelectorAll('input').forEach(input => { input.checked = false; });
+    reads.forEach(entry => { entry.open = false; });
+    visited.clear();
+    authorized = false;
+    byId('revision-note').hidden = true;
+    ['outcome-feedback', 'prompt-feedback', 'decision-feedback'].forEach(id => note(id, ''));
+    show(0);
+  }
+
+  byId('revise').addEventListener('click', () => {
+    note('decision-feedback', '');
+    byId('revision-note').hidden = false;
+    checks.forEach(check => { check.checked = false; });
+    show(3);
+    byId('revision-note').setAttribute('tabindex', '-1');
+    byId('revision-note').focus();
+  });
+  byId('authorize').addEventListener('click', () => {
+    authorized = true;
+    note('decision-feedback', 'Entscheidung festgehalten: In der Simulation ist die Umsetzung freigegeben. Es wurden keine Befehle ausgeführt und keine Dateien geändert.');
+    update();
+    byId('decision-feedback').setAttribute('tabindex', '-1');
+    byId('decision-feedback').focus();
+  });
+  byId('next').addEventListener('click', () => step === 4 ? reset() : show(step + 1));
+  byId('back').addEventListener('click', () => show(step - 1));
+  byId('reset').addEventListener('click', reset);
+  show(0, false);
+</script>
+</body>
+</html>

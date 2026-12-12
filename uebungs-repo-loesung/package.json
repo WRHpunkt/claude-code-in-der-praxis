@@ -1,0 +1,11 @@
+{
+  "name": "tasks-uebung",
+  "version": "1.0.0",
+  "description": "Kleines Aufgabenlisten-Programm zum Üben mit Claude Code",
+  "bin": { "tasks": "bin/tasks.js" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

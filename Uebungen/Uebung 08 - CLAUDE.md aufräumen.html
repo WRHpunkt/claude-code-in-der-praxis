@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</title>
+<style>
+:root {
+  --ink: CanvasText;
+  --paper: Canvas;
+  --accent: light-dark(#1747a6, #a5bfff);
+  --line: color-mix(in srgb, CanvasText 28%, Canvas);
+  --panel: color-mix(in srgb, CanvasText 5%, Canvas);
+  --active: color-mix(in srgb, var(--accent) 10%, Canvas);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+main { width: min(100%, 74rem); margin: auto; padding: clamp(16px, 4vw, 42px); }
+h1, h2, h3, p { margin: 0 0 .65rem; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.8rem); line-height: 1.12; max-width: 24ch; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1rem; }
+.eyebrow, .tag, .feedback, .hint { font-size: .83rem; }
+.eyebrow { color: var(--accent); font-weight: 750; }
+nav, .actions, .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+nav { margin: 1.2rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+button, select, textarea { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: .45rem; }
+button, select { padding: .45rem .7rem; }
+button { cursor: pointer; }
+button:hover { background: var(--active); }
+button[aria-current="step"], .primary { border-color: var(--accent); color: var(--accent); background: var(--active); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; align-items: start; }
+.column, .callout { padding: .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); min-width: 0; }
+.column.over { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.cards { display: grid; gap: .55rem; }
+.card { padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--paper); }
+.card-head { justify-content: space-between; margin-bottom: .4rem; }
+.card-head label { font-weight: 680; }
+.move { font-size: .8rem; padding: .27rem .5rem; }
+.grip { cursor: grab; padding-inline: .2rem; }
+textarea { width: 100%; padding: .45rem; resize: vertical; display: block; min-height: 3.35rem; }
+textarea, code, pre { font-family: ui-monospace, monospace; font-size: .87rem; }
+.feedback { margin: .4rem 0 0; font-weight: 650; }
+.feedback:empty, .status:empty { display: none; }
+.checklist { margin: .55rem 0 1rem; padding-left: 1.25rem; }
+.actions { margin-top: .9rem; }
+.status { margin: .65rem 0 0; font-weight: 650; }
+.controls { display: grid; gap: .85rem; margin-block: .7rem; }
+.controls label { display: grid; gap: .25rem; font-weight: 650; }
+pre { margin: .55rem 0 0; padding: .6rem; border-radius: .4rem; background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; }
+.callout { margin-top: .8rem; border-inline-start: 3px solid var(--accent); }
+[hidden] { display: none !important; }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Übung · Beispiel-Repository</p>
+    <h1>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</h1>
+    <p>Entscheide, was ins Repository gehört, was in diese Sitzung gehört und was einen Tool-Aufruf tatsächlich steuert.</p>
+  </header>
+
+  <nav aria-label="Schritte der Übung">
+    <button type="button" data-step="0" aria-controls="edit" aria-current="step">1. Entwurf bearbeiten</button>
+    <button type="button" data-step="1" aria-controls="simulate">2. Schutzmechanismen ausprobieren</button>
+    <button type="button" data-step="2" aria-controls="compare">3. Ergebnis vergleichen</button>
+  </nav>
+
+  <section id="edit" aria-labelledby="edit-title">
+    <h2 id="edit-title" tabindex="-1">Den vorgeschlagenen <code>CLAUDE.md</code>-Entwurf überarbeiten</h2>
+    <p class="hint">Zieh einen Block an seinem Griff oder nutze seine Schaltfläche zum Verschieben. Bearbeite den Text direkt und prüfe dann deine Überarbeitung.</p>
+    <ul class="checklist">
+      <li>Behalte die dauerhaften Ordnerkonventionen und die erwartete Prüfmeldung.</li>
+      <li>Übernimm den gezielten Testbefehl und seinen Arbeitsordner wörtlich.</li>
+      <li>Verschieb Wünsche, die nur für diese Aufgabe gelten, in den Prompt der aktuellen Sitzung.</li>
+    </ul>
+    <div class="grid">
+      <section class="column" data-zone="project" aria-labelledby="project-title">
+        <h3 id="project-title">Projektdatei · <code>CLAUDE.md</code></h3>
+        <div class="cards" id="project"></div>
+        <p class="hint" id="project-empty" hidden>Keine Blöcke in der Projektdatei.</p>
+      </section>
+      <section class="column" data-zone="session" aria-labelledby="session-title">
+        <h3 id="session-title">Prompt der aktuellen Sitzung</h3>
+        <div class="cards" id="session"></div>
+        <p class="hint" id="session-empty">Keine Blöcke im Sitzungs-Prompt.</p>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="primary" type="button" id="check">Überarbeitung prüfen</button>
+      <button type="button" data-next="1">Weiter: Schutzmechanismen ausprobieren</button>
+    </div>
+    <p class="status" id="edit-status" role="status"></p>
+  </section>
+
+  <section id="simulate" aria-labelledby="sim-title" hidden>
+    <h2 id="sim-title" tabindex="-1">Denselben Befehl unter verschiedenen Schutzmechanismen prüfen</h2>
+    <p>Probiere jede Berechtigung aus und sperre dann den Sandbox-Zugriff, während das Tool erlaubt ist. Der Befehl ändert sich dabei nie.</p>
+    <div class="grid">
+      <section class="column">
+        <h3>Projektanweisung · Fester Testdatensatz</h3>
+        <p>Arbeitsordner: <code id="fixed-dir"></code></p>
+        <p>Gezielter Testbefehl: <code id="fixed-cmd"></code></p>
+        <p class="hint">Hier gilt der ursprüngliche Testdatensatz, nicht deine Änderungen am Entwurf.</p>
+      </section>
+      <section class="column">
+        <h3>Erzwungene Schutzmechanismen · Simuliert</h3>
+        <div class="controls">
+          <label>Shell tool permission in settings
+            <select id="permission">
+              <option value="allow">Erlauben (allow)</option>
+              <option value="ask">Genehmigung verlangen (ask)</option>
+              <option value="deny">Ablehnen (deny)</option>
+            </select>
+          </label>
+          <label>Sandbox-Zugriff der Shell auf den Arbeitsordner
+            <select id="sandbox">
+              <option value="open">Nötigen Zugriff erlauben</option>
+              <option value="blocked">Nötigen Zugriff sperren</option>
+            </select>
+          </label>
+        </div>
+        <button class="primary" type="button" id="simulate-run">Lauf prüfen</button>
+        <p id="run-status" class="status" role="status"></p>
+      </section>
+    </div>
+    <p class="callout">Einen Befehl aufzuschreiben erteilt keine Tool-Berechtigung und setzt keine Sandbox außer Kraft. Dieses Modell prüft zuerst die Tool-Berechtigung, dann den Sandbox-Zugriff. Es führt nie eine Shell oder Tests aus.</p>
+    <div class="actions"><button type="button" data-next="2">Weiter: Ergebnis vergleichen</button></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title" hidden>
+    <h2 id="compare-title" tabindex="-1">Projektanweisungen und Sitzungs-Prompt vergleichen</h2>
+    <p id="view-label">Angezeigt wird deine aktuelle Überarbeitung.</p>
+    <div class="grid">
+      <section class="column">
+        <h3>Projektdatei · <code>CLAUDE.md</code></h3>
+        <pre id="preview-project"></pre>
+      </section>
+      <section class="column">
+        <h3>Prompt der aktuellen Sitzung</h3>
+        <pre id="preview-session"></pre>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="primary" type="button" id="reference" aria-pressed="false">Musterlösung zeigen</button>
+      <button type="button" data-next="0">Weiter: Zurück zum Entwurf</button>
+      <button type="button" id="reset">Übung zurücksetzen</button>
+      <button type="button" id="ask" hidden>Eine blockierte Prüfung erkunden</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const fixture = [
+    { id: 'dirs', label: 'Ordnerkonventionen', text: 'Anwendungscode liegt in `src/`, Tests in `tests/`. Bilde unter `tests/` die passende Struktur der Quelldateien nach.' },
+    { id: 'cmd', label: 'Gezielter Testbefehl', text: 'python -m pytest -q tests/test_parser.py' },
+    { id: 'cwd', label: 'Arbeitsordner', text: '/workspace/practice-repo' },
+    { id: 'report', label: 'Prüfmeldung', text: 'Melde Befehl, Arbeitsordner und Ergebnis. Liefen die Tests nicht, sag das und erkläre, warum.' },
+    { id: 'task', label: 'Aufgabe', text: 'Füge in dieser Sitzung dem Parser Unterstützung für Leerzeilen hinzu.' },
+    { id: 'note', label: 'Wunsch für diese Antwort', text: 'Zeig in dieser Antwort ein Beispiel für eine Eingabe mit Leerzeile.' }
+  ];
+  const byId = id => document.getElementById(id);
+  const referenceZone = i => i < 4 ? 'project' : 'session';
+  const original = Object.fromEntries(fixture.map(b => [b.id, b.text]));
+  const steps = ['edit', 'simulate', 'compare'];
+  let reference = false;
+  let dragging = null;
+  let state;
+  const nodes = {};
+
+  function invalidate() {
+    byId('edit-status').textContent = '';
+    fixture.forEach(b => { byId('feedback-' + b.id).textContent = ''; });
+  }
+
+  function place(id, zone, restoreFocus = false) {
+    if (!nodes[id] || !['project', 'session'].includes(zone) || state[id].zone === zone) return;
+    state[id].zone = zone;
+    repaint();
+    invalidate();
+    if (restoreFocus) nodes[id].button.focus();
+    byId('edit-status').textContent = nodes[id].label + ' verschoben in ' +
+      (zone === 'project' ? 'die Projektdatei.' : 'den Sitzungs-Prompt.');
+  }
+
+  fixture.forEach(b => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML = '<div class="card-head"><label></label><div><span class="grip" draggable="true" aria-hidden="true" title="Block ziehen">⠿</span> <button class="move" type="button"></button></div></div><textarea rows="2" spellcheck="false"></textarea><p class="feedback"></p>';
+    const label = card.querySelector('label');
+    const textarea = card.querySelector('textarea');
+    const button = card.querySelector('button');
+    const feedback = card.querySelector('.feedback');
+    label.htmlFor = textarea.id = 'text-' + b.id;
+    label.textContent = b.label;
+    feedback.id = 'feedback-' + b.id;
+    textarea.setAttribute('aria-describedby', feedback.id);
+    textarea.addEventListener('input', () => {
+      state[b.id].text = textarea.value;
+      invalidate();
+    });
+    button.addEventListener('click', () => place(b.id, state[b.id].zone === 'project' ? 'session' : 'project', true));
+    card.querySelector('.grip').addEventListener('dragstart', e => {
+      dragging = b.id;
+      e.dataTransfer.setData('text/plain', b.id);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => {
+      dragging = null;
+      document.querySelectorAll('.over').forEach(el => el.classList.remove('over'));
+    });
+    nodes[b.id] = { card, textarea, button, label: b.label };
+  });
+
+  document.querySelectorAll('[data-zone]').forEach(column => {
+    column.addEventListener('dragover', e => {
+      if (!dragging) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      column.classList.add('over');
+    });
+    column.addEventListener('dragleave', e => {
+      if (!column.contains(e.relatedTarget)) column.classList.remove('over');
+    });
+    column.addEventListener('drop', e => {
+      if (!dragging) return;
+      e.preventDefault();
+      column.classList.remove('over');
+      place(dragging, column.dataset.zone);
+      dragging = null;
+    });
+  });
+
+  function repaint() {
+    for (const zone of ['project', 'session']) {
+      const blocks = fixture.filter(b => state[b.id].zone === zone);
+      byId(zone).replaceChildren(...blocks.map(b => {
+        const node = nodes[b.id];
+        const destination = zone === 'project' ? 'Sitzungs-Prompt' : 'Projektdatei';
+        node.button.textContent = 'Verschieben in: ' + destination;
+        node.button.setAttribute('aria-label', 'Verschieben: ' + b.label + ' nach ' + destination);
+        return node.card;
+      }));
+      byId(zone + '-empty').hidden = blocks.length > 0;
+    }
+  }
+
+  byId('check').addEventListener('click', () => {
+    let count = 0;
+    fixture.forEach((b, i) => {
+      const { text, zone } = state[b.id];
+      const notes = [];
+      if (zone !== referenceZone(i)) {
+        notes.push(i < 4 ? 'Falsch platziert: Das gehört in die Projektdatei.' : 'Falsch platziert: Verschieb diesen einmaligen Wunsch in den Sitzungs-Prompt.');
+      }
+      if (i === 1 || i === 2) {
+        if (text !== b.text) notes.push('Geändert: ' + (i === 1 ? 'Befehl' : 'Arbeitsordner') + '. Stell genau das wieder her: ' + b.text);
+      } else if (!text.trim()) {
+        notes.push('Stell den fehlenden Inhalt wieder her.');
+      } else if (text.trim() !== b.text) {
+        notes.push(i < 4
+          ? 'Prüfe deine Änderung: Bleibt die ursprüngliche Anweisung vollständig erhalten? Vergleiche mit der Musterlösung in Schritt 3.'
+          : 'Prüfe deine Änderung: Verlangt sie noch dieselbe einmalige Aufgabe? Vergleiche mit der Musterlösung in Schritt 3.');
+      }
+      if (!notes.length) count++;
+      byId('feedback-' + b.id).textContent = notes.length ? notes.join(' ') : '✓ Platz und Inhalt stimmen.';
+    });
+    byId('edit-status').textContent = count === fixture.length ? 'Überarbeitung stimmt. Führe jetzt denselben Befehl unter verschiedenen Schutzmechanismen aus.' : count + ' von ' + fixture.length + ' Blöcken stimmen. Lies die Hinweise unter jedem Block.';
+  });
+
+  byId('fixed-dir').textContent = original.cwd;
+  byId('fixed-cmd').textContent = original.cmd;
+  ['permission', 'sandbox'].forEach(id => byId(id).addEventListener('change', () => {
+    byId('run-status').textContent = 'Schutzmechanismen geändert. Prüfe den Lauf noch einmal.';
+  }));
+  byId('simulate-run').addEventListener('click', () => {
+    const permission = byId('permission').value;
+    const restricted = byId('sandbox').value === 'blocked';
+    byId('run-status').textContent = permission === 'deny'
+      ? 'Blockiert: Die Tool-Berechtigung lehnt den Shell-Aufruf ab.'
+      : permission === 'ask'
+      ? 'Genehmigung nötig: Der Shell-Aufruf wartet.' + (restricted ? ' Selbst nach der Genehmigung würde die Sandbox den nötigen Zugriff blockieren.' : '')
+      : restricted
+      ? 'Blockiert: Das Tool ist erlaubt, aber die Sandbox verhindert den nötigen Zugriff auf den Ordner.'
+      : 'Erlaubt: Tool-Berechtigung und Sandbox lassen den Versuch beide zu. Das heißt nicht, dass die Tests bestanden haben.';
+  });
+
+  function preview() {
+    const groups = { project: [], session: [] };
+    fixture.forEach((b, i) => {
+      const item = reference ? { zone: referenceZone(i), text: b.text } : state[b.id];
+      const text = item.text || '(Leerer Block)';
+      groups[item.zone].push(item.zone === 'project' ? '## ' + b.label + '\n' + text : text);
+    });
+    byId('preview-project').textContent = groups.project.join('\n\n') || '(Empty)';
+    byId('preview-session').textContent = groups.session.join('\n\n') || '(Empty)';
+    byId('view-label').textContent = reference ? 'Angezeigt wird die Musterlösung.' : 'Angezeigt wird deine aktuelle Überarbeitung.';
+    byId('reference').textContent = reference ? 'Deine Überarbeitung zeigen' : 'Musterlösung zeigen';
+    byId('reference').setAttribute('aria-pressed', String(reference));
+  }
+
+  const tabs = [...document.querySelectorAll('[data-step]')];
+  function show(index, focus = true) {
+    steps.forEach((id, i) => {
+      byId(id).hidden = i !== index;
+      if (i === index) tabs[i].setAttribute('aria-current', 'step');
+      else tabs[i].removeAttribute('aria-current');
+    });
+    if (index === 2) preview();
+    if (focus) byId(steps[index]).querySelector('h2').focus();
+  }
+  function reset(focus) {
+    state = Object.fromEntries(fixture.map(b => [b.id, { text: b.text, zone: 'project' }]));
+    fixture.forEach(b => { nodes[b.id].textarea.value = b.text; });
+    reference = false;
+    byId('permission').value = 'allow';
+    byId('sandbox').value = 'open';
+    byId('run-status').textContent = '';
+    repaint();
+    invalidate();
+    show(0, focus);
+  }
+
+  tabs.forEach(b => b.addEventListener('click', () => show(Number(b.dataset.step))));
+  document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.next))));
+  byId('reference').addEventListener('click', () => { reference = !reference; preview(); });
+  byId('reset').addEventListener('click', () => reset(true));
+  if (typeof sendPrompt === 'function') {
+    byId('ask').hidden = false;
+    byId('ask').addEventListener('click', () => sendPrompt('Was sollte eine Prüfmeldung sagen, wenn der gezielte Test wegen einer Sandbox-Einschränkung nicht laufen konnte?'));
+  }
+  reset(false);
+})();
+</script>
+</body>
+</html>

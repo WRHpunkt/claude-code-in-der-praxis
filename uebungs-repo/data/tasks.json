@@ -1,0 +1,5 @@
+[
+  { "id": 1, "title": "Read chapter 1", "done": true },
+  { "id": 2, "title": "Set up the practice repository", "done": false },
+  { "id": 3, "title": "Plan the --json option", "done": false }
+]

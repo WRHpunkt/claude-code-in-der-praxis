@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Änderung testen und den Diff prüfen</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#fff, #191b1e);
+    --ink: light-dark(#22252a, #f1f2f4);
+    --muted: light-dark(#525960, #b6bcc3);
+    --line: light-dark(#d5d9de, #454b52);
+    --wash: light-dark(#f4f5f6, #22262a);
+    --green: light-dark(#10604c, #8bdabf);
+    --green-wash: light-dark(#eaf7f1, #19352d);
+    --amber: light-dark(#794900, #ffd08a);
+    --amber-wash: light-dark(#fff4df, #392d1e);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { width: min(1120px, 100%); margin: auto; padding: clamp(14px, 3vw, 32px); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(24px, 4vw, 36px); line-height: 1.15; letter-spacing: -.035em; }
+  h2 { font-size: 17px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  header p { color: var(--muted); margin-top: 6px; }
+  .pill { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--wash); font-size: 12px; font-weight: 650; }
+  .good { color: var(--green); background: var(--green-wash); border-color: var(--green); }
+  .warn { color: var(--amber); background: var(--amber-wash); border-color: var(--amber); }
+  .workspace { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr); gap: 14px; align-items: start; margin: 16px 0; }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .head, .row, .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .head { justify-content: space-between; margin-bottom: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; background: var(--wash); padding: 10px; }
+  .card + .card { margin-top: 8px; }
+  .row { justify-content: space-between; }
+  button { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--ink); }
+  .primary { color: var(--green); background: var(--green-wash); border-color: var(--green); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+  input { accent-color: var(--green); }
+  label, summary { cursor: pointer; }
+  .small, summary { font-size: 13px; color: var(--muted); }
+  .small { margin-top: 5px; }
+  details { margin-top: 7px; }
+  summary { width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  pre { margin: 7px 0 0; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .check { display: inline-flex; gap: 5px; align-items: center; }
+  .file.off { background: var(--paper); border-style: dashed; }
+  .decision { background: var(--wash); }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { padding: 0; font-size: 17px; font-weight: 700; }
+  .options { display: flex; flex-wrap: wrap; gap: 7px 16px; margin: 10px 0; }
+  .feedback { margin-top: 10px; font-size: 14px; }
+  .feedback:empty { display: none; }
+  .feedback:not(:empty) { border-left: 3px solid var(--line); padding: 7px 10px; background: var(--paper); }
+  .walk { margin-top: 12px; }
+  .walk h2 { margin: 10px 0 3px; }
+  .walk .actions { margin-top: 10px; }
+  .steps [aria-current="step"] { color: var(--green); border-color: var(--green); background: var(--green-wash); }
+  @media (max-width: 710px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Die Änderung testen und den Diff prüfen</h1>
+      <p>Abschlussprüfung eines Patches für ein Kommandozeilenprogramm</p>
+    </div>
+    <button id="reset" type="button">Simulation zurücksetzen</button>
+  </header>
+
+  <div class="workspace">
+    <section class="panel" aria-labelledby="evidence-title">
+      <div class="head"><h2 id="evidence-title">Testbelege</h2></div>
+      <article class="card">
+        <div class="row"><strong>Gezielte Tests für das Limit</strong><span class="pill" id="focused-badge"></span></div>
+        <p class="small">Prüft gültige und ungültige Werte für <code>--limit</code>.</p>
+        <div class="row">
+          <details><summary>Terminalausgabe</summary><pre id="focused-output"></pre></details>
+          <button type="button" data-run="focused">Gezielte Tests erneut ausführen</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="row"><strong>Breitere Testsuite des Programms</strong><span class="pill" id="broad-badge"></span></div>
+        <p class="small">Enthält die Limit-Tests und prüft weiteres Verhalten des Programms.</p>
+        <div class="row">
+          <details><summary>Terminalausgabe</summary><pre id="broad-output"></pre></details>
+          <button type="button" data-run="broad">Breitere Suite erneut ausführen</button>
+        </div>
+      </article>
+      <p id="evidence-status" class="small" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="diff-title">
+      <div class="head"><h2 id="diff-title">Vorgemerkter Diff</h2><span class="pill" id="revision"></span></div>
+      <div id="files">
+        <article class="card file">
+          <div class="row"><strong>Validation fix</strong><label class="check"><input type="checkbox" data-file="fix" aria-label="Korrektur der Prüfung vormerken" checked> <span></span></label></div>
+          <details><summary><code>src/cli/parse.js</code></summary>
+<pre>  const raw = flags.limit ?? '10';
+- const limit = parseInt(raw, 10);
++ const limit = Number(raw);
++ if (!/^[0-9]+$/.test(raw) ||
++     !Number.isSafeInteger(limit) || limit &lt; 1) {
++   throw new CliError('--limit must be a positive safe integer');
++ }
+  return { limit };</pre></details>
+        </article>
+        <article class="card file">
+          <div class="row"><strong>Regression tests</strong><label class="check"><input type="checkbox" data-file="tests" aria-label="Regressionstests vormerken" checked> <span></span></label></div>
+          <details><summary><code>test/cli/limit.test.js</code></summary>
+<pre>+ test('accepts a positive limit', () =&gt; {
++   assert.equal(runCli(['--limit', '3']).status, 0);
++ });
++ test('rejects invalid limits', () =&gt; {
++   for (const value of ['0', '-1', '2.5', '3x', '9007199254740992']) {
++     const result = runCli(['--limit', value]);
++     assert.equal(result.status, 2);
++     assert.match(result.stderr, /--limit must be a positive safe integer/);
++   }
++ });</pre></details>
+        </article>
+        <article class="card file">
+          <div class="row"><strong>Help text</strong><label class="check"><input type="checkbox" data-file="help" aria-label="Hilfetext vormerken" checked> <span></span></label></div>
+          <details><summary><code>src/cli/help.txt</code></summary>
+<pre>- --limit &lt;n&gt;  Maximum results (default: 10)
++ --limit &lt;n&gt;  Maximum results (default: 10).
++              Use decimal digits for a positive safe integer
++              from 1 to 9007199254740991.</pre></details>
+        </article>
+        <article class="card file">
+          <div class="row"><strong>Formatting sweep</strong><label class="check"><input type="checkbox" data-file="format" aria-label="Formatierungs-Durchgang vormerken" checked> <span></span></label></div>
+          <details><summary><code>src/cli/banner.js</code></summary>
+<pre>- const banner = ['List', 'Export', 'Help'];
++ const banner = [
++   'List',
++   'Export',
++   'Help',
++ ];</pre></details>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel decision" aria-label="Entscheidung über die Bereitschaft">
+    <form id="review">
+      <fieldset>
+        <legend>Ist dieser Patch so, wie er ist, bereit zum Einreichen?</legend>
+        <div class="options">
+          <label class="check"><input type="radio" name="answer" value="submit" required> So einreichen</label>
+          <label class="check"><input type="radio" name="answer" value="separate"> Zuerst die fremden Änderungen abtrennen</label>
+          <label class="check"><input type="radio" name="answer" value="investigate"> Fehlenden oder scheiternden Testbelegen nachgehen</label>
+        </div>
+        <button type="submit" class="primary">Entscheidung prüfen</button>
+      </fieldset>
+    </form>
+    <p id="feedback" class="feedback" role="status"></p>
+  </section>
+
+  <details class="panel walk">
+    <summary>Freiwillige Anleitung</summary>
+    <section id="step-0" aria-labelledby="step-title-0">
+      <h2 id="step-title-0">1. Testumfang prüfen</h2>
+      <p>Öffne beide Ausgaben. Welche Prüfungen zielen auf <code>--limit</code>, und haben beide Suiten die vorgemerkte Revision getestet?</p>
+    </section>
+    <section id="step-1" aria-labelledby="step-title-1" hidden>
+      <h2 id="step-title-1">2. Den Diff untersuchen</h2>
+      <p>Öffne jeden Hunk. Welche Änderungen setzen das neue Verhalten um, prüfen oder erklären es? Nimm die Vormerkung für die eine Änderung zurück, die nichts davon tut.</p>
+    </section>
+    <section id="step-2" aria-labelledby="step-title-2" hidden>
+      <h2 id="step-title-2">3. Auffrischen und entscheiden</h2>
+      <p>Prüfe, was aus den früheren bestandenen Läufen geworden ist. Führe beide Suiten auf dem überarbeiteten Patch erneut aus und beurteile dann die Bereitschaft neu.</p>
+    </section>
+    <div class="actions steps" aria-label="Schritte der Anleitung">
+      <button type="button" data-step="0" aria-controls="step-0" aria-current="step">Testumfang</button>
+      <button type="button" data-step="1" aria-controls="step-1">Umfang des Diffs</button>
+      <button type="button" data-step="2" aria-controls="step-2">Entscheidung</button>
+      <button type="button" id="next">Nächster Schritt</button>
+    </div>
+  </details>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const inputs = [...document.querySelectorAll('[data-file]')];
+  const suites = ['focused', 'broad'];
+  const form = byId('review');
+  const feedback = byId('feedback');
+  let revision = 1;
+  let runs = {};
+  let step = 0;
+
+  function staged(key) {
+    return inputs.find(input => input.dataset.file === key).checked;
+  }
+
+  function run(suite) {
+    const coverage = staged('tests');
+    const pass = coverage ? staged('fix') : suite === 'broad';
+    const lines = [
+      suite === 'focused'
+        ? '$ node --test test/cli/limit.test.js'
+        : '$ node --test test/cli/*.test.js',
+      `Simulierter Lauf auf der vorgemerkten Revision r${revision}`,
+      ''
+    ];
+    if (coverage) {
+      lines.push('✓ Accepts a positive limit');
+      lines.push(pass
+        ? '✓ Rejects invalid limits with a clear error'
+        : '✗ Rejects invalid limits — for 0, expected exit 2, got 0');
+    } else {
+      lines.push(suite === 'focused'
+        ? 'In dieser Revision gibt es keine Testdatei für das Limit.'
+        : 'Keine vorgemerkten Regressionstests für das Limit; diese Fälle liefen nicht.');
+    }
+    if (suite === 'broad') lines.push('✓ Existing CLI checks: help, defaults, and unknown options');
+    lines.push('', pass ? 'Ergebnis: bestanden' : coverage ? 'Ergebnis: gescheitert' : 'Ergebnis: Tests fehlen');
+    return { revision, pass, missing: !coverage && suite === 'focused', output: lines.join('\n') };
+  }
+
+  function render() {
+    byId('revision').textContent = `r${revision} · ${inputs.filter(i => i.checked).length} von 4 vorgemerkt`;
+    inputs.forEach(input => {
+      input.closest('.file').classList.toggle('off', !input.checked);
+      input.nextElementSibling.textContent = input.checked ? 'Vorgemerkt' : 'Nicht vorgemerkt';
+    });
+    let current = 0;
+    let passing = 0;
+    suites.forEach(suite => {
+      const result = runs[suite];
+      const fresh = result.revision === revision;
+      if (fresh) current++;
+      if (fresh && result.pass) passing++;
+      const badge = byId(`${suite}-badge`);
+      badge.textContent = `${result.pass ? 'Bestanden' : result.missing ? 'Tests fehlen' : 'Gescheitert'} · r${result.revision}${fresh ? ' (aktuell)' : ' (früher)'}`;
+      badge.className = `pill ${fresh && result.pass ? 'good' : 'warn'}`;
+      byId(`${suite}-output`).textContent = result.output;
+    });
+    byId('evidence-status').textContent = current < 2
+      ? `Aktueller Patch: r${revision}. ${2 - current} von 2 Ergebnissen stammen aus einer früheren Revision.`
+      : `Aktueller Patch: r${revision}. ${passing} von 2 Suiten haben auf dieser Revision bestanden${staged('tests') ? '.' : '; Regressionstests für das Limit fehlen.'}`;
+  }
+
+  function clearDecision() {
+    form.reset();
+    feedback.textContent = '';
+  }
+
+  function showStep(index) {
+    step = index;
+    document.querySelectorAll('[data-step]').forEach(button => {
+      const active = Number(button.dataset.step) === step;
+      byId(button.getAttribute('aria-controls')).hidden = !active;
+      if (active) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  function reset() {
+    revision = 1;
+    inputs.forEach(input => { input.checked = true; });
+    runs = Object.fromEntries(suites.map(suite => [suite, run(suite)]));
+    clearDecision();
+    showStep(0);
+    render();
+  }
+
+  inputs.forEach(input => input.addEventListener('change', () => {
+    revision++;
+    clearDecision();
+    render();
+  }));
+
+  document.querySelectorAll('[data-run]').forEach(button => {
+    button.addEventListener('click', () => {
+      const suite = button.dataset.run;
+      runs[suite] = run(suite);
+      clearDecision();
+      render();
+    });
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const answer = new FormData(form).get('answer');
+    const missing = [['fix', 'Korrektur der Prüfung'], ['tests', 'Regressionstests'], ['help', 'Hilfetext']]
+      .filter(([key]) => !staged(key)).map(([, label]) => label);
+    const stale = suites.some(suite => runs[suite].revision !== revision);
+    const failing = suites.some(suite => runs[suite].revision === revision && !runs[suite].pass);
+    const issues = [];
+    if (missing.length) issues.push(`Stell die beabsichtigten Änderungen wieder her: ${missing.join(', ')}.`);
+    if (failing) issues.push('Sieh dir die aktuelle, nicht bestandene Ausgabe an, bevor du dich auf die Testbelege verlässt.');
+    if (staged('format')) issues.push('Verschieb den Formatierungs-Durchgang in einen eigenen Patch; bestandene Tests machen ihn nicht relevant.');
+    if (stale) issues.push(`Frische die früheren Ergebnisse auf r${revision} auf${missing.length || staged('format') ? ' oder auf der nächsten Revision, wenn du änderst, was vorgemerkt ist' : ''}.`);
+
+    const ready = issues.length === 0;
+    const valid = answer === 'submit' ? ready
+      : answer === 'separate' ? staged('format')
+      : stale || failing || !staged('tests');
+
+    if (ready) {
+      feedback.textContent = `${valid ? 'Richtig.' : 'Bereit zum Einreichen.'} Der vorgemerkte Patch enthält nur die Korrektur, passende Tests und den Hilfetext. Beide Suiten haben auf r${revision} bestanden.`;
+    } else {
+      const intro = valid
+        ? (answer === 'separate' ? 'Ja, der Umfang des Diffs muss angepasst werden.' : 'Ja, die Testbelege brauchen Aufmerksamkeit.')
+        : (answer === 'investigate' ? 'Beide Suiten bestehen auf der aktuellen Revision. Das Hindernis liegt im Diff.' : 'Nicht ganz. Der Patch ist noch nicht bereit.');
+      feedback.textContent = `${intro} ${issues.join(' ')}`;
+    }
+  });
+
+  document.querySelectorAll('[data-step]').forEach(button =>
+    button.addEventListener('click', () => showStep(Number(button.dataset.step)))
+  );
+  byId('next').addEventListener('click', () => showStep((step + 1) % 3));
+  byId('reset').addEventListener('click', reset);
+  reset();
+</script>
+</body>
+</html>

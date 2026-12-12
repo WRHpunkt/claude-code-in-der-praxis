@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Änderung testen und den Diff prüfen</title>
+<style>
+  :root {
+    --line: color-mix(in srgb, CanvasText 24%, Canvas);
+    --surface: color-mix(in srgb, CanvasText 5%, Canvas);
+    --accent: light-dark(#00645a, #7be0ce);
+    --warning: light-dark(#923b18, #ffae88);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: Canvas; color: CanvasText; font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: auto; padding: clamp(14px, 4vw, 36px); }
+  h1 { font-size: clamp(24px, 5vw, 38px); line-height: 1.12; margin: 0; }
+  h2 { font-size: 21px; margin: 0 0 8px; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .subtitle { margin-top: 8px; }
+  nav, .actions, .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  nav { margin: 20px 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  button { font: inherit; color: CanvasText; background: Canvas; border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--surface); }
+  button:focus-visible, input:focus-visible, h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button:disabled { opacity: .65; cursor: default; }
+  button[aria-current="step"], .primary { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+  .card { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+  ul, ol { margin: 0; padding-left: 22px; }
+  #bank, #queue { min-height: 44px; }
+  li { margin-bottom: 8px; padding: 5px 3px; }
+  li:last-child { margin-bottom: 0; }
+  li[draggable="true"] { cursor: grab; }
+  li.drop-target, .card.drop-target { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  .controls { margin-top: 5px; gap: 5px; }
+  .controls button { font-size: 13px; padding: 4px 7px; }
+  .pass { color: var(--accent); font-weight: 700; }
+  .fail { color: var(--warning); font-weight: 700; }
+  pre { margin: 6px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 10px 0; min-width: 0; }
+  label { display: block; padding: 4px 0; cursor: pointer; }
+  output { display: block; margin-top: 9px; }
+  footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+  @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Die Änderung testen und den Diff prüfen</h1>
+    <p class="subtitle">Sammle Belege, bevor du entscheidest.</p>
+  </header>
+
+  <nav aria-label="Abschnitte der Übung">
+    <button type="button" data-step="0" aria-current="step">1 · Planen</button>
+    <button type="button" data-step="1">2 · Untersuchen</button>
+    <button type="button" data-step="2">3 · Entscheiden</button>
+  </nav>
+
+  <section id="plan" aria-labelledby="plan-title">
+    <h2 id="plan-title" tabindex="-1">Prüfungen auswählen und ordnen</h2>
+    <p>Zieh Prüfungen in die Warteschlange und ordne sie um, oder nutze die Schaltflächen. Probiere zwei Reihenfolgen aus: Zeigt eine davon den ersten Fehler früher?</p>
+    <div class="grid">
+      <section class="card" aria-labelledby="bank-title">
+        <h3 id="bank-title">Vorrat an Prüfungen</h3>
+        <ul id="bank"></ul>
+        <p id="bank-empty" hidden>Alle Prüfungen sind eingereiht.</p>
+      </section>
+      <section class="card" id="queue-card" aria-labelledby="queue-title">
+        <h3 id="queue-title">Warteschlange</h3>
+        <ol id="queue"></ol>
+        <p id="queue-empty">Füge hier eine Prüfung hinzu oder leg sie hier ab.</p>
+      </section>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="run" disabled>Ausgewählte Prüfungen ausführen</button>
+    </div>
+    <output id="plan-note" aria-live="polite"></output>
+  </section>
+
+  <section id="inspect" aria-labelledby="inspect-title" hidden>
+    <h2 id="inspect-title" tabindex="-1">Den Lauf neben dem Diff lesen</h2>
+    <p id="run-summary"></p>
+    <div class="grid">
+      <section class="card" aria-labelledby="transcript-title">
+        <h3 id="transcript-title">Übungsprotokolle</h3>
+        <ol id="transcripts"></ol>
+        <p id="no-run">Führe eine Warteschlange aus, um ihre Protokolle zu sehen.</p>
+      </section>
+      <section class="card" aria-labelledby="diff-title">
+        <h3 id="diff-title">Ausschnitt aus einem Übungs-Diff</h3>
+        <p>Nur zur Veranschaulichung, nicht der echte Diff des Projekts.</p>
+        <pre><code> function main(argv) {
+   const { limit } = parseArgs(argv);
+<span class="pass">+  if (limit !== undefined &amp;&amp; limit &lt; 0) {
++    console.error("Limit must be nonnegative");
++    return 2;
++  }</span>
+   printItems(limit);
+   return 0;
+ }</code></pre>
+        <fieldset id="diagnosis">
+          <legend>Welche Zeilen bestimmen, was bei einem negativen Limit passiert?</legend>
+          <label><input type="radio" name="diff" value="guard"> Die Schutzbedingung für negative Limits und <code>return 2</code></label>
+          <label><input type="radio" name="diff" value="normal"> Der normale Weg, der mit <code>return 0</code> endet</label>
+        </fieldset>
+        <output id="diagnosis-note" aria-live="polite"></output>
+      </section>
+    </div>
+  </section>
+
+  <section id="decide" aria-labelledby="decide-title" hidden>
+    <h2 id="decide-title" tabindex="-1">Über die Bereitschaft entscheiden</h2>
+    <p id="coverage"></p>
+    <fieldset id="decision">
+      <legend>Ist die Änderung nach diesen Belegen bereit?</legend>
+      <label><input type="radio" name="ready" value="ship"> Bereit zum Mergen</label>
+      <label><input type="radio" name="ready" value="hold"> Nicht bereit zum Mergen</label>
+    </fieldset>
+    <output id="decision-note" aria-live="polite"></output>
+  </section>
+
+  <footer class="actions">
+    <button type="button" class="primary" id="next">Weiter: Untersuchen</button>
+    <button type="button" id="reset">Übung zurücksetzen</button>
+  </footer>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const checks = {
+    positive: { name: "Positives Limit", args: "--limit 3", lines: "Ergebnis entspricht der Erwartung für ein positives Limit." },
+    omitted: { name: "Option weggelassen", args: "(keine Option für das Limit)", lines: "Ergebnis entspricht der Erwartung für das Standardverhalten." },
+    negative: { name: "Negatives Limit", args: "--limit -1", lines: "Erwarteter Exit-Status: 2\nBeobachtet: Exit-Status weicht von 2 ab.\nTatsächlicher Exit-Status: nicht angegeben." }
+  };
+  const ids = Object.keys(checks);
+  const panels = ["plan", "inspect", "decide"];
+  const nextLabels = ["Weiter: Untersuchen", "Weiter: Entscheiden", "Weiter: Noch einmal planen"];
+  let step = 0, queue = [], run = null, lastRun = null, previousRun = null, dragging = null;
+
+  function show(stage) {
+    step = stage;
+    panels.forEach((id, i) => { $(id).hidden = i !== stage; });
+    document.querySelectorAll("[data-step]").forEach((button, i) => {
+      if (i === stage) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    $("next").textContent = nextLabels[stage];
+    $(panels[stage] + "-title").focus();
+  }
+
+  function clearChoice(group, note) {
+    $(group).querySelectorAll("input").forEach(input => { input.checked = false; });
+    $(note).textContent = "";
+  }
+
+  function edit(next, id, action) {
+    if (next.join() === queue.join()) return;
+    queue = next;
+    run = null;
+    clearChoice("decision", "decision-note");
+    renderPlan();
+    renderRun();
+    $("plan-note").textContent = `${checks[id].name} ${action === "remove" ? "entfernt" : "an Position " + (queue.indexOf(id) + 1)}. Führe die Warteschlange aus, um die Ergebnisse zu sehen.`;
+    const preferred = action === "add" ? "remove" : action === "remove" ? "add" : action;
+    const target = $(`${id}-${preferred}`);
+    if (target && !target.disabled) target.focus();
+    else $(`${id}-remove`)?.focus();
+  }
+
+  function move(id, delta, action) {
+    const next = [...queue];
+    const index = next.indexOf(id);
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    edit(next, id, action);
+  }
+
+  function row(id, queued, index) {
+    const item = document.createElement("li");
+    item.draggable = true;
+    item.dataset.check = id;
+    const name = document.createElement("strong");
+    name.textContent = checks[id].name + " ";
+    const args = document.createElement("code");
+    args.textContent = checks[id].args;
+    item.append(name, args);
+    const controls = document.createElement("div");
+    controls.className = "controls";
+    item.append(controls);
+    function control(action, text, disabled, fn) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = `${id}-${action}`;
+      button.textContent = text;
+      button.setAttribute("aria-label", `${text}: ${checks[id].name}`);
+      button.disabled = disabled;
+      button.addEventListener("click", fn);
+      controls.append(button);
+    }
+    if (queued) {
+      control("remove", "Entfernen", false, () => edit(queue.filter(check => check !== id), id, "remove"));
+      control("up", "Nach oben", index === 0, () => move(id, -1, "up"));
+      control("down", "Nach unten", index === queue.length - 1, () => move(id, 1, "down"));
+    } else {
+      control("add", "Hinzufügen", false, () => edit([...queue, id], id, "add"));
+    }
+    item.addEventListener("dragstart", event => {
+      dragging = id;
+      event.dataTransfer.setData("text/plain", id);
+      event.dataTransfer.effectAllowed = "move";
+    });
+    return item;
+  }
+
+  function renderPlan() {
+    const available = ids.filter(id => !queue.includes(id));
+    $("bank").replaceChildren(...available.map(id => row(id, false)));
+    $("queue").replaceChildren(...queue.map((id, index) => row(id, true, index)));
+    $("bank-empty").hidden = available.length > 0;
+    $("queue-empty").hidden = queue.length > 0;
+    $("run").disabled = queue.length === 0;
+  }
+
+  function clearDrop() {
+    document.querySelectorAll(".drop-target").forEach(node => node.classList.remove("drop-target"));
+  }
+
+  $("queue-card").addEventListener("dragover", event => {
+    if (!dragging) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    clearDrop();
+    (event.target.closest("[data-check]") || $("queue-card")).classList.add("drop-target");
+  });
+  $("queue-card").addEventListener("dragleave", event => {
+    if (!$("queue-card").contains(event.relatedTarget)) clearDrop();
+  });
+  $("queue-card").addEventListener("drop", event => {
+    if (!dragging) return;
+    event.preventDefault();
+    const id = dragging;
+    dragging = null;
+    clearDrop();
+    const target = event.target.closest("[data-check]");
+    if (target?.dataset.check === id) return;
+    const next = queue.filter(check => check !== id);
+    let at = target ? next.indexOf(target.dataset.check) : next.length;
+    if (target) {
+      const bounds = target.getBoundingClientRect();
+      if (event.clientY > bounds.top + bounds.height / 2) at++;
+    }
+    next.splice(at, 0, id);
+    edit(next, id, "add");
+  });
+  document.addEventListener("dragend", () => { dragging = null; clearDrop(); });
+
+  function failureSummary(order) {
+    const index = order.indexOf("negative");
+    return index < 0
+      ? "Kein Fehler sichtbar geworden; die Prüfung mit negativem Limit wurde ausgelassen."
+      : `Erster Fehler bei Prüfung ${index + 1} von ${order.length} sichtbar geworden.`;
+  }
+
+  function renderRun() {
+    $("no-run").hidden = !!run;
+    $("transcripts").replaceChildren(...(run || []).map(id => {
+      const item = document.createElement("li");
+      const status = document.createElement("strong");
+      status.className = id === "negative" ? "fail" : "pass";
+      status.textContent = id === "negative" ? "Fehler" : "Bestanden";
+      const transcript = document.createElement("pre");
+      transcript.textContent = `Eingabe: ${checks[id].args}\n${checks[id].lines}`;
+      item.append(`${checks[id].name} — `, status, transcript);
+      return item;
+    }));
+    $("run-summary").textContent = run
+      ? `${failureSummary(run)}${previousRun ? " Vorheriger Lauf: " + failureSummary(previousRun) : ""}`
+      : "Keine Ergebnisse für die aktuelle Warteschlange.";
+    $("coverage").textContent = run
+      ? `Aktuelle Belege: ${run.length} von ${ids.length} Fällen geprüft.`
+      : "Für die aktuelle Warteschlange gibt es keinen Lauf.";
+  }
+
+  $("run").addEventListener("click", () => {
+    if (!queue.length) return;
+    previousRun = lastRun;
+    lastRun = run = [...queue];
+    clearChoice("decision", "decision-note");
+    renderRun();
+    show(1);
+  });
+
+  $("diagnosis").addEventListener("change", event => {
+    $("diagnosis-note").textContent = event.target.value === "guard"
+      ? "Ja. Die Schutzbedingung wählt den Weg für ungültige Eingaben. Der Ausschnitt gibt aus main den Wert 2 zurück, zeigt aber nicht, ob der Aufrufer diesen Rückgabewert als Exit-Status des Prozesses weitergibt. Prüfe diese Übergabe im echten Diff; das Protokoll allein belegt die Ursache nicht."
+      : "Dieser Weg behandelt gültige Eingaben. Such die Bedingung, die ein negatives Limit abfängt, und den Wert, den dieser Zweig zurückgibt.";
+  });
+
+  $("decision").addEventListener("change", event => {
+    const hold = event.target.value === "hold";
+    const verdict = hold ? "Richtig. " : "Noch nicht. ";
+    let reason;
+    if (!run) {
+      reason = "Führe die Prüfungen aus, bevor du einen Schluss ziehst.";
+    } else if (!run.includes("negative")) {
+      reason = "Bestandene ausgewählte Prüfungen sind nützlich, aber ohne den Fall mit negativem Limit bleibt das Verhalten bei ungültigen Eingaben ungetestet. Füge ihn hinzu und führe erneut aus.";
+    } else {
+      reason = "Der Fehler beim negativen Limit verhindert die Freigabe. Bestandene Prüfungen sind nützliche Belege, aber kein Ersatz für den erwarteten Exit-Status 2. Finde die Ursache der Abweichung, behebe sie und führe dann den negativen Fall und beide bestandenen Szenarien erneut aus.";
+    }
+    $("decision-note").textContent = verdict + reason;
+  });
+
+  document.querySelectorAll("[data-step]").forEach(button => {
+    button.addEventListener("click", () => show(Number(button.dataset.step)));
+  });
+  $("next").addEventListener("click", () => show((step + 1) % panels.length));
+  $("reset").addEventListener("click", () => {
+    queue = [];
+    run = lastRun = previousRun = dragging = null;
+    $("plan-note").textContent = "";
+    clearChoice("diagnosis", "diagnosis-note");
+    clearChoice("decision", "decision-note");
+    clearDrop();
+    renderPlan();
+    renderRun();
+    show(0);
+  });
+
+  renderPlan();
+  renderRun();
+</script>
+</body>
+</html>

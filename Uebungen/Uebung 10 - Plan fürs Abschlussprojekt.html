@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eine Anleitung im Plan-Modus durchspielen</title>
+<style>
+  :root {
+    --paper: Canvas;
+    --ink: CanvasText;
+    --muted: color-mix(in srgb, CanvasText 72%, Canvas);
+    --line: color-mix(in srgb, CanvasText 23%, Canvas);
+    --surface: color-mix(in srgb, CanvasText 5%, Canvas);
+    --accent: light-dark(#086657, #80ddc8);
+    --wash: color-mix(in srgb, var(--accent) 10%, Canvas);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  button, input { font: inherit; }
+  button { cursor: pointer; color: inherit; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(26px, 5vw, 42px); line-height: 1.12; letter-spacing: -.035em; }
+  h2 { font-size: 23px; line-height: 1.2; letter-spacing: -.02em; }
+  h3 { font-size: 15px; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  code { overflow-wrap: anywhere; }
+  .shell { max-width: 1180px; margin: auto; padding: clamp(14px, 3vw, 32px); }
+  .hero { border-top: 4px solid var(--accent); padding-top: 16px; }
+  .eyebrow, .small { font-size: 12px; color: var(--muted); }
+  .eyebrow { font-weight: 700; }
+  .hero h1 { margin: 7px 0 4px; }
+  .hero p:last-child { color: var(--muted); }
+  .steps { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 20px 0 14px; list-style: none; }
+  .steps li { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px 4px 5px; font-size: 12px; color: var(--muted); }
+  .steps .num { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--surface); font-weight: 750; }
+  .steps [aria-current="step"] { border-color: var(--accent); background: var(--wash); color: var(--accent); font-weight: 750; }
+  .steps [aria-current="step"] .num { background: var(--accent); color: var(--paper); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); gap: 14px; align-items: start; }
+  .card { min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: clip; }
+  .band { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 11px 16px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+  .badge { color: var(--accent); font-size: 12px; }
+  .stage { padding: clamp(15px, 2.5vw, 23px); display: grid; gap: 12px; }
+  .kicker { font-size: 12px; color: var(--accent); font-weight: 750; }
+  .note { background: var(--wash); border-inline-start: 3px solid var(--accent); padding: 10px 12px; font-size: 13px; }
+  .ticket, .tray, .scope, .review-item { border: 1px solid var(--line); border-radius: 9px; padding: 12px; min-width: 0; }
+  .ticket p, .scope p { margin-top: 5px; }
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 14px; }
+  .checklist span { display: inline-block; width: 22px; color: var(--accent); font-weight: 750; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 13px 16px; }
+  .actions .hint { flex-basis: 100%; }
+  .btn { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 7px 11px; font-size: 13px; font-weight: 650; }
+  .btn:hover:not(:disabled), .file:hover, .link:hover { background: var(--wash); }
+  .primary { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--paper)); }
+  .primary:disabled { background: var(--surface); color: var(--muted); border-color: var(--line); }
+  #next { margin-inline-start: auto; }
+  .candidates, .review-list { display: grid; gap: 7px; }
+  .candidate, .hit { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+  .candidate code, .hit code { min-width: 0; }
+  [aria-pressed="true"], .file[aria-current="true"] { border-color: var(--accent); background: var(--wash); color: var(--accent); }
+  .feedback { font-size: 13px; min-height: 1.5em; color: var(--muted); }
+  .tray { background: var(--surface); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chip { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  fieldset { margin: 0; min-width: 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 7px; font-weight: 700; }
+  .option { display: flex; align-items: start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 6px; font-size: 13px; cursor: pointer; }
+  .option:has(input:checked) { border-color: var(--accent); background: var(--wash); }
+  input[type="radio"] { flex: 0 0 auto; margin: 3px 0 0; accent-color: var(--accent); }
+  .option code { display: block; margin-top: 3px; }
+  .scope .options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .scope .options .option { margin: 5px 0; }
+  .repo-inner { padding: 12px; }
+  .tool-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .repo-view { margin-top: 10px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  .repo-view p { margin-bottom: 7px; }
+  .tree, .branch { display: grid; gap: 3px; }
+  .branch { margin-inline-start: 10px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); margin-top: 3px; }
+  summary { cursor: pointer; font-size: 13px; padding: 2px; }
+  .file { width: fit-content; max-width: 100%; overflow-wrap: anywhere; border: 1px solid transparent; background: transparent; border-radius: 5px; padding: 2px 6px; text-align: left; font-size: 13px; }
+  .hit + .hit { margin-top: 5px; }
+  .preview { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: clip; }
+  .preview-head { padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 12px; overflow-wrap: anywhere; }
+  .source { padding: 7px 0; }
+  .line { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); font-size: 12px; line-height: 1.55; }
+  .line mark { all: unset; }
+  .line .ln { text-align: right; padding-right: 7px; color: var(--muted); user-select: none; }
+  .line code { white-space: pre-wrap; padding-inline-end: 6px; }
+  .line.hot { background: var(--wash); box-shadow: inset 3px 0 var(--accent); }
+  .preview-note { border-top: 1px solid var(--line); padding: 7px 9px; }
+  .review-item p { font-size: 13px; margin-top: 4px; }
+  .link { text-align: left; border: 0; background: transparent; color: var(--accent); padding: 2px; text-decoration: underline; text-underline-offset: 2px; font-size: 13px; border-radius: 3px; }
+  @media (max-width: 740px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <p class="eyebrow">Wiederverwendbare Automatisierung bauen und das Abschlussprojekt erledigen</p>
+    <h1>Eine Anleitung im Plan-Modus durchspielen</h1>
+    <p>Belege vor Änderungen.</p>
+  </header>
+
+  <nav aria-label="Fortschritt">
+    <ol class="steps">
+      <li><span class="num" aria-hidden="true">1</span>Ticket lesen</li>
+      <li><span class="num" aria-hidden="true">2</span>Repository untersuchen</li>
+      <li><span class="num" aria-hidden="true">3</span>Änderungsstellen wählen</li>
+      <li><span class="num" aria-hidden="true">4</span>Ausgangszustand und Umfang festlegen</li>
+      <li><span class="num" aria-hidden="true">5</span>Plan prüfen</li>
+    </ol>
+  </nav>
+
+  <div class="layout">
+    <article class="card" aria-label="Geführte Übung">
+      <div class="band"><span>Ticket fürs Abschlussprojekt · #17</span><span class="badge">Nur Plan</span></div>
+
+      <section class="stage" data-stage="0">
+        <p class="kicker">Schritt 1 von 5</p>
+        <h2 tabindex="-1">Ticket lesen</h2>
+        <div class="ticket">
+          <h3>Datumsformatierung der Berichte wiederverwenden</h3>
+          <p>Verschieb die doppelte Datumsformatierung in den Befehlen für Tages- und Wochenbericht von Fieldnote in eine wiederverwendbare Hilfsfunktion. Beide Berichtsausgaben bleiben unverändert.</p>
+        </div>
+        <p>Bevor du Änderungen vorschlägst, findest du den doppelten Code, siehst, wo eine Hilfsfunktion hinpasst, und prüfst, welche Tests die aktuelle Ausgabe festschreiben.</p>
+        <p class="note">Das ist ein simuliertes Repository. Du entwirfst einen Plan, bearbeitest aber keine Dateien und führst keine Befehle aus.</p>
+      </section>
+
+      <section class="stage" data-stage="1" hidden>
+        <p class="kicker">Schritt 2 von 5</p>
+        <h2 tabindex="-1">Repository untersuchen</h2>
+        <p>Sammle mit dem Repository-Explorer drei Arten von Belegen.</p>
+        <ul class="checklist" aria-live="polite">
+          <li><span aria-hidden="true" id="tree-icon"></span><b>Durchsehen:</b> Öffne im Dateibaum eine vorhandene Hilfsdatei. <small class="small" id="tree-count"></small></li>
+          <li><span aria-hidden="true" id="search-icon"></span><b>Suchen:</b> Öffne beide Treffer für das Datumsmuster. <small class="small" id="search-count"></small></li>
+          <li><span aria-hidden="true" id="tests-icon"></span><b>Prüfen:</b> Öffne beide benachbarten Berichtstests und lies die hervorgehobenen Prüfungen. <small class="small" id="tests-count"></small></li>
+        </ul>
+        <p class="note">Die Suche zeigt, was sich ändern könnte. Die Tests zeigen, was gleich bleiben muss.</p>
+        <button type="button" class="btn" id="open-explorer">Zum Repository-Explorer</button>
+      </section>
+
+      <section class="stage" data-stage="2" hidden>
+        <p class="kicker">Schritt 3 von 5</p>
+        <h2 tabindex="-1">Wahrscheinliche Änderungsstellen wählen</h2>
+        <p>Füge die Dateien hinzu, die sich ändern müssen, damit beide den Formatierer teilen. Wähle eine Datei noch einmal oder entferne sie aus der Ablage, um deinen Plan zu überarbeiten.</p>
+        <div class="candidates" id="candidates"></div>
+        <p class="feedback" id="edit-feedback" role="status">Wähle eine Änderungsstelle, um zu sehen, wie sie zum Ticket passt.</p>
+        <div class="tray">
+          <h3>Plan-Ablage · Änderungsstellen</h3>
+          <div class="chips" id="file-tray"></div>
+        </div>
+      </section>
+
+      <section class="stage" data-stage="3" hidden>
+        <p class="kicker">Schritt 4 von 5</p>
+        <h2 tabindex="-1">Ausgangszustand festlegen und Ausufern verhindern</h2>
+        <fieldset id="baseline">
+          <legend>Welche Prüfung gehört vor das Bearbeiten?</legend>
+          <label class="option"><input type="radio" name="baseline" value="after"><span>Die gezielten Berichtstests erst nach den Änderungen ausführen.</span></label>
+          <label class="option"><input type="radio" name="baseline" value="before"><span>Die gezielten Berichtstests vor den Änderungen ausführen.<code id="baseline-command"></code></span></label>
+          <label class="option"><input type="radio" name="baseline" value="lint"><span>Vor den Änderungen statt der Berichtstests eine Stilprüfung ausführen.</span></label>
+        </fieldset>
+        <p class="feedback" id="baseline-feedback" role="status">Wähle eine Prüfung, die das aktuelle Verhalten festhält.</p>
+        <div class="scope">
+          <fieldset id="scope">
+            <legend>Auch das Logging umbauen?</legend>
+            <p class="small">Ein Teammitglied schlägt vor, <code>fieldnote/logging.py</code> in derselben Änderung neu zu ordnen.</p>
+            <div class="options">
+              <label class="option"><input type="radio" name="scope" value="accept">Umbau annehmen</label>
+              <label class="option"><input type="radio" name="scope" value="decline">Umbau ablehnen</label>
+            </div>
+          </fieldset>
+          <p class="feedback" id="scope-feedback" role="status">Entscheide, ob das Logging für dieses Ticket nötig ist.</p>
+        </div>
+        <div class="tray">
+          <h3>Plan-Ablage · Prüfung des Ausgangszustands</h3>
+          <div class="chips" id="check-tray"></div>
+        </div>
+      </section>
+
+      <section class="stage" data-stage="4" hidden>
+        <p class="kicker">Schritt 5 von 5</p>
+        <h2 tabindex="-1">Plan prüfen</h2>
+        <p>Eine wiederverwendbare Datumsformatierung für Berichte auslagern und beide Berichtsausgaben erhalten.</p>
+        <div class="review-list" id="review"></div>
+        <p class="note"><strong>Hier aufhören.</strong> Der Plan ist bereit zur Prüfung. In dieser Übung wurden keine Tests ausgeführt und kein Code bearbeitet.</p>
+      </section>
+
+      <footer class="actions">
+        <p class="small hint" id="next-hint"></p>
+        <button type="button" class="btn" id="back">Zurück</button>
+        <button type="button" class="btn primary" id="next" aria-describedby="next-hint">Weiter</button>
+      </footer>
+    </article>
+
+    <aside class="card" id="repository" aria-labelledby="repo-title">
+      <div class="band"><span id="repo-title" tabindex="-1">Repository-Explorer</span><span class="badge">Nur lesen</span></div>
+      <div class="repo-inner">
+        <p class="small" id="repo-intro">Der Explorer öffnet sich, nachdem du das Ticket gelesen hast.</p>
+        <div id="repo-tools" hidden>
+          <div class="tool-row" role="group" aria-label="Ansichten des Repositorys">
+            <button type="button" class="btn" data-view="tree" aria-controls="view-tree">Dateibaum</button>
+            <button type="button" class="btn" data-view="search" aria-controls="view-search">Suchergebnisse</button>
+            <button type="button" class="btn" data-view="tests" aria-controls="view-tests">Benachbarte Tests</button>
+          </div>
+          <div class="repo-view tree" id="view-tree">
+            <details open>
+              <summary class="mono">fieldnote-cli/</summary>
+              <div class="branch">
+                <details open>
+                  <summary class="mono">fieldnote/</summary>
+                  <div class="branch">
+                    <details>
+                      <summary class="mono">commands/</summary>
+                      <div class="branch">
+                        <button type="button" class="file mono" data-file="daily">daily.py</button>
+                        <button type="button" class="file mono" data-file="weekly">weekly.py</button>
+                      </div>
+                    </details>
+                    <details>
+                      <summary class="mono">utils/</summary>
+                      <div class="branch"><button type="button" class="file mono" data-file="text">text.py</button></div>
+                    </details>
+                    <button type="button" class="file mono" data-file="logging">logging.py</button>
+                  </div>
+                </details>
+                <details>
+                  <summary class="mono">tests/</summary>
+                  <div class="branch">
+                    <button type="button" class="file mono" data-file="testDaily">test_daily.py</button>
+                    <button type="button" class="file mono" data-file="testWeekly">test_weekly.py</button>
+                  </div>
+                </details>
+              </div>
+            </details>
+          </div>
+          <div class="repo-view" id="view-search" hidden>
+            <p class="small">2 Treffer für <code>%Y-%m-%d</code></p>
+            <button type="button" class="btn hit" data-file="daily"><code>commands/daily.py</code><span>Zeile 4</span></button>
+            <button type="button" class="btn hit" data-file="weekly"><code>commands/weekly.py</code><span>Zeile 4</span></button>
+          </div>
+          <div class="repo-view" id="view-tests" hidden>
+            <p class="small">Öffne die Tests neben dem Verhalten von Tages- und Wochenbericht.</p>
+            <button type="button" class="btn hit" data-file="testDaily"><code>tests/test_daily.py</code><span>Zeile 5</span></button>
+            <button type="button" class="btn hit" data-file="testWeekly"><code>tests/test_weekly.py</code><span>Zeile 5</span></button>
+          </div>
+          <div class="preview" id="preview" role="region" aria-labelledby="preview-title" tabindex="-1">
+            <div class="preview-head" id="preview-title">Dateivorschau</div>
+            <div class="source" id="source"></div>
+            <p class="preview-note small" id="preview-note">Öffne eine Datei, einen Suchtreffer oder einen Test, um ihn hier zu lesen.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const command = 'python -m pytest tests/test_daily.py tests/test_weekly.py';
+  const files = {
+    daily: {
+      path: 'fieldnote/commands/daily.py', hot: [4],
+      lines: ['from datetime import date', '', 'def render_daily(day: date) -> str:', '    label = day.strftime("%Y-%m-%d")', '    return f"Daily report: {label}"'],
+      note: 'Zeile 4 formatiert das Datum des Tagesberichts direkt an Ort und Stelle.'
+    },
+    weekly: {
+      path: 'fieldnote/commands/weekly.py', hot: [4],
+      lines: ['from datetime import date', '', 'def render_weekly(start: date) -> str:', '    label = start.strftime("%Y-%m-%d")', '    return f"Weekly report: {label}"'],
+      note: 'Zeile 4 nutzt für den Wochenbericht denselben Formatstring.'
+    },
+    text: {
+      path: 'fieldnote/utils/text.py', hot: [1, 2],
+      lines: ['def join_words(words: list[str]) -> str:', '    return " ".join(words)'],
+      note: 'Der vorhandene Ordner utils enthält schon gemeinsame Hilfsfunktionen. Leg daneben eine Datums-Hilfsdatei an statt eines neuen Ordners.'
+    },
+    logging: {
+      path: 'fieldnote/logging.py', hot: [],
+      lines: ['from logging import getLogger', '', 'logger = getLogger("fieldnote")'],
+      note: 'Dieser Logger formatiert die Ausgabe von Tages- und Wochenbericht nicht.'
+    },
+    testDaily: {
+      path: 'tests/test_daily.py', hot: [5, 6],
+      lines: ['from datetime import date', 'from fieldnote.commands.daily import render_daily', '', 'def test_daily_output():', '    assert render_daily(date(2026, 2, 3)) == (', '        "Daily report: 2026-02-03"', '    )'],
+      note: 'Die Prüfung auf den genauen String schreibt die Beschriftung des Tagesberichts und das Datum mit führenden Nullen fest.'
+    },
+    testWeekly: {
+      path: 'tests/test_weekly.py', hot: [5, 6],
+      lines: ['from datetime import date', 'from fieldnote.commands.weekly import render_weekly', '', 'def test_weekly_output():', '    assert render_weekly(date(2026, 2, 2)) == (', '        "Weekly report: 2026-02-02"', '    )'],
+      note: 'Die Prüfung auf den genauen String schreibt die Beschriftung des Wochenberichts und das Datum mit führenden Nullen fest.'
+    }
+  };
+  const choices = [
+    { id: 'daily', path: files.daily.path, verb: 'Ändern:', feedback: 'Ja. Der Befehl für den Tagesbericht enthält einen der beiden Aufrufe, die ersetzt werden.' },
+    { id: 'weekly', path: files.weekly.path, verb: 'Ändern:', feedback: 'Ja. Der Befehl für den Wochenbericht ist die andere Aufrufstelle der gemeinsamen Hilfsfunktion.' },
+    { id: 'dates', path: 'fieldnote/utils/dates.py', verb: 'Neu:', feedback: 'Ja. Eine Datums-Hilfsfunktion gehört neben die gemeinsamen Hilfsfunktionen, die es im Repository schon gibt.' },
+    { id: 'testDaily', path: files.testDaily.path, verb: 'Umschreiben:', feedback: 'Nimm das aus dem Änderungsplan. Die Prüfung auf die genaue Ausgabe ist ein Beleg, den du behältst, keine Erwartung, die du umschreibst.' }
+  ];
+  const baselineOptions = {
+    before: ['Gezielte Tests vor den Änderungen', 'Ja. Wenn du zuerst beide Berichtstests ausführst, weißt du, ob das aktuelle Verhalten vor jeder Änderung besteht.'],
+    after: ['Gezielte Tests erst nach den Änderungen', 'Ein Lauf nur danach kann das Ergebnis prüfen, zeigt aber nicht, ob ein Fehler schon vorher da war.'],
+    lint: ['Stilprüfung vor den Änderungen', 'Eine Stilprüfung führt keinen der Berichte aus und prüft nicht ihre genaue Ausgabe.']
+  };
+  const stages = all('[data-stage]');
+  const steps = all('.steps li');
+  const selected = new Set();
+  const searchSeen = new Set();
+  const testsSeen = new Set();
+  const candidateButtons = new Map();
+  let stage = 0, view = 'tree', currentFile = '', treeSeen = false, baseline = '', scope = '';
+  $('baseline-command').textContent = command;
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function button(text, className, action) {
+    const node = element('button', text, className);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+
+  choices.forEach(choice => {
+    const control = button(undefined, 'btn candidate', () => toggleFile(choice));
+    const label = element('span', choice.verb + ' ');
+    label.append(element('code', choice.path));
+    control.append(label, element('span', '+', 'badge'));
+    control.lastChild.setAttribute('aria-hidden', 'true');
+    $('candidates').append(control);
+    candidateButtons.set(choice.id, control);
+  });
+
+  function toggleFile(choice) {
+    const wasSelected = selected.has(choice.id);
+    if (wasSelected) selected.delete(choice.id);
+    else selected.add(choice.id);
+    $('edit-feedback').textContent = wasSelected
+      ? 'Aus dem Plan genommen: ' + choice.path + '.'
+      : choice.feedback;
+    renderTray();
+    updateNavigation();
+  }
+  function renderTray() {
+    $('file-tray').replaceChildren();
+    choices.forEach(choice => {
+      const active = selected.has(choice.id);
+      const control = candidateButtons.get(choice.id);
+      control.setAttribute('aria-pressed', String(active));
+      control.lastChild.textContent = active ? '✓' : '+';
+      if (active) {
+        const remove = button('× ' + choice.path, 'btn chip mono', () => {
+          toggleFile(choice);
+          control.focus();
+        });
+        remove.setAttribute('aria-label', 'Entfernen: ' + choice.path);
+        $('file-tray').append(remove);
+      }
+    });
+    if (!selected.size) $('file-tray').append(element('span', 'Keine Dateien ausgewählt.', 'small'));
+  }
+  function renderBaseline() {
+    all('input[name="baseline"]').forEach(input => input.checked = input.value === baseline);
+    $('baseline-feedback').textContent = baseline ? baselineOptions[baseline][1] : 'Wähle eine Prüfung, die das aktuelle Verhalten festhält.';
+    $('check-tray').replaceChildren();
+    if (baseline) {
+      const remove = button('× ' + baselineOptions[baseline][0], 'btn chip', () => {
+        const previous = baseline;
+        baseline = '';
+        renderBaseline();
+        updateNavigation();
+        document.querySelector('input[name="baseline"][value="' + previous + '"]').focus();
+      });
+      remove.setAttribute('aria-label', 'Entfernen: ' + baselineOptions[baseline][0]);
+      $('check-tray').append(remove);
+    } else {
+      $('check-tray').append(element('span', 'Keine Prüfung ausgewählt.', 'small'));
+    }
+  }
+  function renderScope() {
+    all('input[name="scope"]').forEach(input => input.checked = input.value === scope);
+    $('scope-feedback').textContent = scope === 'decline'
+      ? 'Ja. Für die gemeinsame Datumsformatierung ist das Logging nicht nötig. Lässt du es weg, bleibt der Diff leichter zu prüfen.'
+      : scope === 'accept'
+        ? 'Diese Änderung dient dem Ticket nicht und bringt fremdes Verhalten in die Prüfung. Versuch, sie abzulehnen.'
+        : 'Entscheide, ob das Logging für dieses Ticket nötig ist.';
+  }
+  $('baseline').addEventListener('change', event => {
+    baseline = event.target.value;
+    renderBaseline();
+    updateNavigation();
+  });
+  $('scope').addEventListener('change', event => {
+    scope = event.target.value;
+    renderScope();
+    updateNavigation();
+  });
+
+  function setView(name) {
+    view = name;
+    all('[data-view]').forEach(control => {
+      const active = control.dataset.view === name;
+      control.setAttribute('aria-pressed', String(active));
+      $(control.getAttribute('aria-controls')).hidden = !active;
+    });
+  }
+  function openFile(id, origin, focus = false) {
+    currentFile = id;
+    if (origin === 'tree' && id === 'text') treeSeen = true;
+    if (origin === 'search') searchSeen.add(id);
+    if (id === 'testDaily' || id === 'testWeekly') testsSeen.add(id);
+    const file = files[id];
+    $('preview-title').textContent = file.path;
+    $('preview-note').textContent = file.note;
+    $('source').replaceChildren(...file.lines.map((text, i) => {
+      const row = element('div', undefined, 'line' + (file.hot.includes(i + 1) ? ' hot' : ''));
+      const number = element('span', String(i + 1), 'ln');
+      number.setAttribute('aria-hidden', 'true');
+      row.append(number, element('code', text || '\u00a0'));
+      return row;
+    }));
+    all('[data-file]').forEach(control => {
+      if (control.dataset.file === currentFile) control.setAttribute('aria-current', 'true');
+      else control.removeAttribute('aria-current');
+    });
+    updateNavigation();
+    if (focus) $('preview').focus();
+  }
+  all('[data-view]').forEach(control => control.addEventListener('click', () => setView(control.dataset.view)));
+  all('[data-file]').forEach(control => control.addEventListener('click', () => openFile(control.dataset.file, view)));
+  $('open-explorer').addEventListener('click', () => $('repo-title').focus());
+
+  function updateNavigation() {
+    const progress = [
+      ['tree', Number(treeSeen), 1],
+      ['search', searchSeen.size, 2],
+      ['tests', testsSeen.size, 2]
+    ];
+    progress.forEach(([key, count, total]) => {
+      $(key + '-icon').textContent = count === total ? '✓' : '○';
+      $(key + '-count').textContent = '(' + count + '/' + total + ' geöffnet)';
+    });
+    const inspected = treeSeen && searchSeen.size === 2 && testsSeen.size === 2;
+    const narrow = selected.size === 3 && ['daily', 'weekly', 'dates'].every(id => selected.has(id));
+    const scoped = baseline === 'before' && scope === 'decline';
+    const allowed = [true, inspected, narrow, scoped, true][stage];
+    $('back').hidden = stage === 0;
+    $('next').disabled = !allowed;
+    $('next').textContent = ['Repository untersuchen', 'Änderungsstellen wählen', 'Ausgangszustand und Umfang festlegen', 'Plan prüfen', 'Übung neu beginnen'][stage];
+    $('next-hint').textContent = [
+      'Fang damit an, Belege zu sammeln.',
+      inspected ? 'Alle drei Arten von Belegen liegen vor.' : 'Öffne die Hilfsdatei, beide Suchtreffer und beide Tests, um weiterzumachen.',
+      narrow ? 'Deine Änderungsstellen passen zu den Belegen.' : 'Nimm beide Aufrufstellen und eine gemeinsame Hilfsfunktion auf. Festgeschriebene Erwartungen gehören nicht in den Änderungsplan.',
+      scoped ? 'Ausgangszustand und Umfang sind bereit zur Prüfung.' : 'Wähle eine Prüfung des Verhaltens vor dem Bearbeiten und lass fremde Arbeit weg.',
+      'Geh zurück, um zu überarbeiten, oder beginne mit einem frischen Plan neu.'
+    ][stage];
+  }
+
+  function evidence(label, id, targetView) {
+    return button(label, 'link', () => {
+      setView(targetView);
+      if (targetView === 'tree') {
+        const fileButton = document.querySelector('#view-tree [data-file="' + id + '"]');
+        for (let parent = fileButton.parentElement; parent && parent.id !== 'view-tree'; parent = parent.parentElement) {
+          if (parent.tagName === 'DETAILS') parent.open = true;
+        }
+      }
+      openFile(id, 'review', true);
+    });
+  }
+  function buildReview() {
+    const review = $('review');
+    review.replaceChildren();
+    function add(title, ...children) {
+      const item = element('div', undefined, 'review-item');
+      item.append(element('h3', title), ...children);
+      review.append(item);
+    }
+    const baselineBody = element('p');
+    baselineBody.append(element('code', command));
+    const testLinks = element('p');
+    testLinks.append(evidence('Prüfung im Tagesbericht-Test', 'testDaily', 'tests'), ' · ', evidence('Prüfung im Wochenbericht-Test', 'testWeekly', 'tests'));
+    add('1. Ausgangszustand festhalten', baselineBody,
+      element('p', 'Führe das vor dem Bearbeiten aus und notiere das Ergebnis. Scheitert es schon, gehst du dem nach, bevor du einen späteren Fehler als Regression wertest.'), testLinks);
+
+    const points = element('ul', undefined, 'checklist');
+    choices.filter(choice => selected.has(choice.id)).forEach(choice => {
+      const item = element('li');
+      item.append(choice.verb + ' ', element('code', choice.path), ' — ',
+        evidence(choice.id === 'dates' ? 'Vorhandene Hilfsdatei' : 'Doppelt in Zeile 4',
+          choice.id === 'dates' ? 'text' : choice.id, choice.id === 'dates' ? 'tree' : 'search'));
+      points.append(item);
+    });
+    add('2. Formatierer auslagern', element('p', 'Verschieb das gemeinsame Muster in die neue Hilfsfunktion und ruf sie aus beiden Befehlen auf.'), points);
+    add('3. Unveränderte Ausgabe prüfen', element('p', 'Führe nach den geplanten Änderungen dieselben gezielten Tests erneut aus, ohne ihre Prüfungen auf die genaue Ausgabe umzuschreiben.'));
+    add('Ausdrücklich ausgeschlossen', element('p', 'Lass das Logging in Ruhe: Es gehört zu keiner Datumsformatierung der Berichte.'), evidence('Logging-Modul ansehen', 'logging', 'tree'));
+  }
+  function showStage(index, focus = true) {
+    stage = index;
+    stages.forEach((section, i) => section.hidden = i !== stage);
+    steps.forEach((step, i) => {
+      if (i === stage) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+      step.querySelector('.num').textContent = i < stage ? '✓' : i + 1;
+    });
+    $('repo-intro').hidden = stage !== 0;
+    $('repo-tools').hidden = stage === 0;
+    if (stage === 4) buildReview();
+    updateNavigation();
+    if (focus) stages[stage].querySelector('h2').focus();
+  }
+  function retry() {
+    selected.clear();
+    searchSeen.clear();
+    testsSeen.clear();
+    treeSeen = false;
+    currentFile = baseline = scope = '';
+    all('#view-tree details').forEach((detail, i) => detail.open = i < 2);
+    all('[data-file]').forEach(control => control.removeAttribute('aria-current'));
+    $('preview-title').textContent = 'Dateivorschau';
+    $('source').replaceChildren();
+    $('preview-note').textContent = 'Öffne eine Datei, einen Suchtreffer oder einen Test, um ihn hier zu lesen.';
+    $('edit-feedback').textContent = 'Wähle eine Änderungsstelle, um zu sehen, wie sie zum Ticket passt.';
+    renderTray();
+    renderBaseline();
+    renderScope();
+    setView('tree');
+    showStage(0);
+  }
+  $('back').addEventListener('click', () => showStage(Math.max(0, stage - 1)));
+  $('next').addEventListener('click', () => stage === 4 ? retry() : showStage(stage + 1));
+  renderTray();
+  renderBaseline();
+  renderScope();
+  setView('tree');
+  showStage(0, false);
+})();
+</script>
+</body>
+</html>

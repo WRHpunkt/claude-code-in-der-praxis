@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code installieren und die erste Sitzung starten</title>
+<style>
+  :root { --ink: #263248; --paper: #f5f7fb; --accent: #245b9e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 58rem); margin: auto; padding: clamp(1rem, 4vw, 2rem); }
+  h1 { font-size: clamp(1.55rem, 4vw, 2.35rem); line-height: 1.15; margin: .25rem 0 .65rem; }
+  h2 { font-size: 1.3rem; margin: 0 0 .5rem; }
+  h3 { font-size: 1rem; margin: 0 0 .5rem; }
+  p { margin: .5rem 0 .85rem; }
+  .eyebrow { font-size: .85rem; font-weight: 700; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; list-style: none; padding: 0; margin: 1.25rem 0 .65rem; }
+  @media (max-width: 40rem) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  button, select, textarea { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: .45rem; }
+  button { padding: .5rem .75rem; cursor: pointer; }
+  .steps button { width: 100%; height: 100%; text-align: left; font-size: .9rem; }
+  button[aria-current="step"], button[aria-pressed="true"], .primary { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  button:disabled { cursor: not-allowed; border-style: dashed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .panel { border: 1px solid var(--ink); border-radius: .7rem; padding: clamp(.85rem, 3vw, 1.4rem); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1rem; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+  .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 40rem) { .split { grid-template-columns: 1fr; } }
+  .tree, .tree ul { list-style: none; padding: 0; margin: 0; }
+  .tree ul { padding-inline-start: .9rem; border-inline-start: 1px solid var(--ink); margin-inline-start: .3rem; }
+  .tree button { text-align: left; max-width: 100%; margin: .18rem 0; overflow-wrap: anywhere; }
+  .opened { font-size: .8rem; }
+  pre, blockquote { margin: .5rem 0 1rem; padding: .7rem .85rem; border-inline-start: .25rem solid var(--accent); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  code, pre { font-family: ui-monospace, monospace; font-size: .9rem; }
+  fieldset { min-width: 0; margin: 0; border: 1px solid var(--ink); border-radius: .45rem; padding: .75rem; }
+  legend { font-weight: 700; }
+  label { cursor: pointer; }
+  .checks label { display: block; padding: .18rem 0; overflow-wrap: anywhere; }
+  input { accent-color: var(--accent); }
+  select, textarea { width: 100%; padding: .45rem; }
+  textarea { min-height: 9rem; }
+  .feedback:not(:empty), .model { margin-top: .8rem; border-inline-start: .25rem solid var(--accent); padding-inline-start: .75rem; }
+  .feedback ul { padding-inline-start: 1.2rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Geführte Übung</div>
+    <h1>Claude Code installieren und die erste Sitzung starten</h1>
+    <p>Orientiere dich in einem Repository, ohne etwas zu ändern.</p>
+  </header>
+
+  <nav aria-label="Schritte der Übung">
+    <ol class="steps">
+      <li><button type="button" aria-controls="verify" aria-current="step">1. Installation prüfen</button></li>
+      <li><button type="button" aria-controls="inspect">2. Repository untersuchen</button></li>
+      <li><button type="button" aria-controls="cite">3. Belege angeben</button></li>
+      <li><button type="button" aria-controls="terminal">4. Im eigenen Terminal ausprobieren</button></li>
+    </ol>
+  </nav>
+
+  <section class="panel" id="verify" aria-labelledby="verify-title">
+    <h2 id="verify-title" tabindex="-1">Installation prüfen</h2>
+    <p>Führe diesen Befehl in deinem eigenen Terminal aus. Gibt er eine Versionsnummer aus, hakst du die Prüfung ab. Wird der Befehl nicht gefunden, gehst du vor dem Terminal-Teil noch einmal die Installationsanleitung durch.</p>
+    <pre><code>claude --version</code></pre>
+    <label><input type="checkbox" id="verified"> Ich habe in meinem Terminal eine Versionsnummer gesehen.</label>
+    <p>Diese Seite speichert nur deine Bestätigung; deine Installation kann sie nicht prüfen. Die Simulation kannst du so oder so ausprobieren.</p>
+    <div class="actions"><button type="button" class="primary next">Weiter: Repository untersuchen</button></div>
+  </section>
+
+  <section class="panel" id="inspect" aria-labelledby="inspect-title" hidden>
+    <h2 id="inspect-title" tabindex="-1">Repository untersuchen</h2>
+    <p>Das ist ein simuliertes Repository. Öffne die README, klapp die Ordner auf und prüfe, auf welche Pfade die Start- und Testskripte verweisen.</p>
+    <h3>Dein Prompt zur Orientierung</h3>
+    <blockquote id="simulation-prompt"></blockquote>
+    <div class="split">
+      <div>
+        <h3>Dateibaum des Repositorys</h3>
+        <ul class="tree">
+          <li><button type="button" data-file="README.md" aria-pressed="false"><code>README.md</code><span class="opened" hidden> · geöffnet</span></button></li>
+          <li><button type="button" data-file="package.json" aria-pressed="false"><code>package.json</code><span class="opened" hidden> · geöffnet</span></button></li>
+          <li>
+            <button type="button" data-folder aria-expanded="false" aria-controls="src-files"><span aria-hidden="true">▸</span> <code>src/</code></button>
+            <ul id="src-files" hidden><li><button type="button" data-file="src/index.js" aria-pressed="false"><code>index.js</code><span class="opened" hidden> · geöffnet</span></button></li></ul>
+          </li>
+          <li>
+            <button type="button" data-folder aria-expanded="false" aria-controls="test-files"><span aria-hidden="true">▸</span> <code>tests/</code></button>
+            <ul id="test-files" hidden><li><button type="button" data-file="tests/index.test.js" aria-pressed="false"><code>index.test.js</code><span class="opened" hidden> · geöffnet</span></button></li></ul>
+          </li>
+        </ul>
+        <p id="opened-count" role="status">0 von 4 Dateien geöffnet.</p>
+      </div>
+      <div>
+        <h3 id="preview-title">Dateivorschau</h3>
+        <pre id="preview" tabindex="0" role="region" aria-labelledby="preview-title">Wähle eine Datei, um sie zu lesen.</pre>
+      </div>
+    </div>
+    <div class="actions"><button type="button" class="primary next">Weiter: Belege angeben</button></div>
+  </section>
+
+  <section class="panel" id="cite" aria-labelledby="cite-title" hidden>
+    <h2 id="cite-title" tabindex="-1">Belege angeben</h2>
+    <p>Wähle zu jeder Frage einen Befund und hake dann die Pfade an, die ihn direkt stützen. Du kannst zum Repository zurückgehen, ohne deine Antworten zu verlieren.</p>
+    <form id="evidence-form">
+      <div class="split findings">
+        <fieldset>
+          <legend>Wahrscheinlicher Einstiegspunkt</legend>
+          <label for="entry">Befund</label>
+          <select id="entry">
+            <option value="">Befund wählen</option>
+            <option>src/index.js</option>
+            <option>package.json</option>
+            <option>tests/index.test.js</option>
+            <option>Nicht eindeutig</option>
+          </select>
+          <div class="checks" role="group" aria-label="Stützende Pfade für den Einstiegspunkt" id="entry-paths"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Ort der Tests</legend>
+          <label for="tests">Befund</label>
+          <select id="tests">
+            <option value="">Befund wählen</option>
+            <option>tests/</option>
+            <option>src/</option>
+            <option>Nicht gefunden</option>
+            <option>Nicht eindeutig</option>
+          </select>
+          <div class="checks" role="group" aria-label="Stützende Pfade für den Ort der Tests" id="test-paths"></div>
+        </fieldset>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Antworten prüfen</button>
+        <button type="button" id="reveal" aria-controls="model" aria-expanded="false" disabled>Musterantwort zeigen</button>
+      </div>
+      <div class="feedback" id="feedback" role="status"></div>
+    </form>
+    <div id="model" class="model" hidden>
+      <h3>Musterantwort</h3>
+      <ul>
+        <li><strong>Wahrscheinlicher Einstiegspunkt:</strong> <code>src/index.js</code>. Die <code>README.md</code> nennt <code>npm start</code>, und das Skript <code>start</code> in der <code>package.json</code> führt <code>node src/index.js</code> aus.</li>
+        <li><strong>Tests:</strong> Die Tests liegen in <code>tests/</code>. <code>tests/index.test.js</code> enthält einen Test, und das Skript <code>test</code> in der <code>package.json</code> zielt auf diese Datei.</li>
+      </ul>
+      <p>Es wurden keine Dateien bearbeitet, und weder die Anwendung noch die Tests wurden ausgeführt.</p>
+    </div>
+    <div class="actions"><button type="button" class="next">Weiter: Im eigenen Terminal ausprobieren</button></div>
+  </section>
+
+  <section class="panel" id="terminal" aria-labelledby="terminal-title" hidden>
+    <h2 id="terminal-title" tabindex="-1">Im eigenen Terminal ausprobieren</h2>
+    <ol>
+      <li>Öffne ein Terminal in deinem eigenen Übungs-Repository.</li>
+      <li>Starte Claude Code mit dem Befehl <code>claude</code>.</li>
+      <li>Kopiere den Prompt unten, füge ihn unverändert in Claude Code ein und schick ihn ab.</li>
+    </ol>
+    <label for="terminal-prompt"><strong>Derselbe nur lesende Prompt zur Orientierung</strong></label>
+    <textarea id="terminal-prompt" readonly spellcheck="false"></textarea>
+    <div class="actions">
+      <button type="button" class="primary" id="copy">Prompt kopieren</button>
+      <span id="copy-status" role="status"></span>
+    </div>
+    <p>Vergleiche die Antwort mit deinem Repository. Nennt jeder Befund einen Pfad, der ihn stützt? Dein Repository kann anders aufgebaut sein oder gar keine Tests haben.</p>
+    <div class="actions"><button type="button" class="next">Weiter: Zurück zur Installationsprüfung</button></div>
+  </section>
+</main>
+<script>
+  const promptText = 'Sieh dir die README und die oberste Ordnerebene dieses Repositorys an. Finde den wahrscheinlichen Einstiegspunkt und heraus, wo die Tests liegen, falls es welche gibt. Nenne zu jedem Befund die Dateipfade, die ihn stützen. Sind die Belege nicht eindeutig, sag das. Bearbeite keine Dateien und führe weder die Anwendung noch die Tests aus.';
+  const terminalPrompt = document.getElementById('terminal-prompt');
+  document.getElementById('simulation-prompt').textContent = promptText;
+  terminalPrompt.value = promptText;
+
+  const steps = [...document.querySelectorAll('.steps button')];
+  let step = 0;
+  function showStep(index) {
+    step = index;
+    steps.forEach((button, i) => {
+      const current = i === step;
+      document.getElementById(button.getAttribute('aria-controls')).hidden = !current;
+      if (current) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    document.getElementById(steps[step].getAttribute('aria-controls')).querySelector('h2').focus();
+  }
+  steps.forEach((button, i) => button.addEventListener('click', () => showStep(i)));
+  document.querySelectorAll('.next').forEach(button => button.addEventListener('click', () => showStep((step + 1) % steps.length)));
+
+  const files = {
+    'README.md': '# Greeting practice\n\nA small Node.js project that prints a greeting.\n\nRun: npm start\nTest: npm test',
+    'package.json': '{\n  "name": "greeting-practice",\n  "type": "module",\n  "scripts": {\n    "start": "node src/index.js",\n    "test": "node --test tests/index.test.js"\n  }\n}',
+    'src/index.js': "export function greet(name) {\n  return `Hello, ${name}!`;\n}\n\nconsole.log(greet('learner'));",
+    'tests/index.test.js': "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { greet } from '../src/index.js';\n\ntest('greets by name', () => {\n  assert.equal(greet('Ari'), 'Hello, Ari!');\n});"
+  };
+  document.querySelectorAll('[data-folder]').forEach(button => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') === 'false';
+      button.setAttribute('aria-expanded', String(open));
+      document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+      button.firstElementChild.textContent = open ? '▾' : '▸';
+    });
+  });
+  const opened = new Set();
+  const fileButtons = [...document.querySelectorAll('[data-file]')];
+  fileButtons.forEach(button => button.addEventListener('click', () => {
+    const path = button.dataset.file;
+    opened.add(path);
+    fileButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    button.querySelector('.opened').hidden = false;
+    document.getElementById('preview-title').textContent = 'Dateivorschau: ' + path;
+    document.getElementById('preview').textContent = files[path];
+    document.getElementById('opened-count').textContent = `${path} geöffnet. ${opened.size} von 4 Dateien geöffnet.`;
+  }));
+
+  for (const id of ['entry-paths', 'test-paths']) {
+    const container = document.getElementById(id);
+    const heading = document.createElement('p');
+    heading.textContent = 'Stützende Pfade';
+    container.append(heading);
+    for (const path of Object.keys(files)) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = path;
+      const code = document.createElement('code');
+      code.textContent = path;
+      label.append(input, ' ', code);
+      container.append(label);
+    }
+  }
+
+  const form = document.getElementById('evidence-form');
+  const feedback = document.getElementById('feedback');
+  const reveal = document.getElementById('reveal');
+  const model = document.getElementById('model');
+  function chosen(id) {
+    return [...document.querySelectorAll('#' + id + ' input:checked')].map(input => input.value);
+  }
+  function showModel(visible) {
+    model.hidden = !visible;
+    reveal.setAttribute('aria-expanded', String(visible));
+    reveal.textContent = visible ? 'Musterantwort ausblenden' : 'Musterantwort zeigen';
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const entry = document.getElementById('entry').value;
+    const tests = document.getElementById('tests').value;
+    const entryPaths = chosen('entry-paths');
+    const testPaths = chosen('test-paths');
+    if (!entry || !tests || !entryPaths.length || !testPaths.length) {
+      feedback.textContent = 'Wähle für beide Fragen einen Befund und hake jeweils mindestens einen Pfad an, bevor du prüfst.';
+      return;
+    }
+    const entryOK = entry === 'src/index.js' && entryPaths.includes('package.json') && !entryPaths.includes('tests/index.test.js');
+    const testsOK = tests === 'tests/' && testPaths.includes('tests/index.test.js') && !testPaths.includes('src/index.js');
+    const list = document.createElement('ul');
+    const entryNote = document.createElement('li');
+    entryNote.textContent = (entryOK ? 'Einstiegspunkt gut belegt. ' : 'Sieh dir den Einstiegspunkt noch einmal an. ') +
+      'Das Skript start in der package.json ruft src/index.js auf. Die README nennt den Befehl, aber erst das Skript zeigt, welche Datei er ausführt.' +
+      (entryPaths.includes('tests/index.test.js') ? ' Die Testdatei zeigt nicht, womit die Anwendung startet.' : '');
+    const testNote = document.createElement('li');
+    testNote.textContent = (testsOK ? 'Ort der Tests gut belegt. ' : 'Sieh dir den Ort der Tests noch einmal an. ') +
+      'Die Datei tests/index.test.js enthält einen echten Test, tests/ ist also mehr als nur ein Ordnername. Das Skript test in der package.json verweist auf diese Datei.' +
+      (testPaths.includes('src/index.js') ? ' Die Anwendungsdatei zeigt nicht, wo die Tests liegen.' : '');
+    list.append(entryNote, testNote);
+    const note = document.createElement('p');
+    note.textContent = entryOK && testsOK ? 'Beide Befunde sind belegt. Vergleiche deine Begründung mit der Musterantwort.' : 'Überarbeite deine Auswahl und prüfe noch einmal, oder vergleiche mit der Musterantwort, wenn du so weit bist.';
+    feedback.replaceChildren(list, note);
+    reveal.disabled = false;
+  });
+  form.addEventListener('change', () => {
+    feedback.textContent = '';
+    showModel(false);
+    reveal.disabled = true;
+  });
+  reveal.addEventListener('click', () => showModel(model.hidden));
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(promptText);
+      status.textContent = 'Prompt kopiert.';
+    } catch {
+      terminalPrompt.focus();
+      terminalPrompt.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      status.textContent = copied ? 'Prompt kopiert.' : 'Prompt markiert. Drück Strg+C oder Cmd+C, um ihn zu kopieren.';
+    }
+  });
+</script>
+</body>
+</html>

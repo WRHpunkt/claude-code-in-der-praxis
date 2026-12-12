@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prüflabor für ein Kommandozeilenprogramm</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#fff, #191b1d);
+    --surface: light-dark(#f4f5f6, #222527);
+    --ink: light-dark(#202427, #f3f4f5);
+    --muted: light-dark(#50575e, #b6bdc2);
+    --line: light-dark(#cbd0d4, #51585e);
+    --pass: light-dark(#086356, #8ce2d2);
+    --fail: light-dark(#a02e35, #ffa1a5);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { width: min(1120px, 100%); margin: auto; padding: clamp(14px, 3vw, 32px); }
+  header { margin-bottom: 20px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(25px, 4vw, 36px); line-height: 1.15; margin: 6px 0 8px; }
+  h2 { font-size: 17px; }
+  h3 { font-size: 14px; }
+  .eyebrow, .subtle, small { color: var(--muted); }
+  .eyebrow, small, .pill { font-size: 12px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .overview, .panel, .check { border: 1px solid var(--line); border-radius: 12px; }
+  .overview { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--surface); padding: 14px; margin-bottom: 18px; }
+  .overview p { font-size: 13px; }
+  .actions, .tabs, .panel-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel-head { justify-content: space-between; }
+  .actions { margin-top: 12px; }
+  .overview .actions { margin: 0; }
+  button { font: inherit; font-size: 13px; font-weight: 650; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; cursor: pointer; }
+  button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button:disabled { opacity: .63; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 2px 8px; font-weight: 650; white-space: nowrap; }
+  [data-state="Passed"] { color: var(--pass); }
+  [data-state="Failed"] { color: var(--fail); }
+  [data-state="Stale"], [data-state="Not run"] { color: var(--muted); }
+  [data-state="Stale"] { border-style: dashed; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .check { display: grid; grid-template-columns: auto 1fr; gap: 7px 9px; align-content: start; padding: 11px; cursor: pointer; }
+  .check:has(input:checked) { background: var(--surface); border-color: var(--muted); }
+  .check input { accent-color: var(--ink); margin: 4px 0 0; align-self: start; }
+  .check strong, .check small { display: block; }
+  .check strong { font-size: 14px; }
+  .check .pill { grid-column: 2; justify-self: start; }
+  .workspace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; align-items: start; }
+  .panel { min-width: 0; padding: 13px; }
+  .tabs { margin: 10px 0 8px; }
+  [role="tab"][aria-selected="true"] { background: var(--surface); border-color: var(--ink); }
+  pre { margin: 0; background: var(--surface); padding: 10px; overflow: auto; border-radius: 7px; font-size: 12px; line-height: 1.55; tab-size: 2; }
+  .add { color: var(--pass); }
+  .remove { color: var(--fail); }
+  .diffmeta { color: var(--muted); }
+  .entry { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .entry h3 { overflow-wrap: anywhere; }
+  .entry pre { margin: 5px 0; }
+  .note { font-size: 13px; }
+  .terminal-label { margin-top: 6px; display: block; }
+  .empty { margin-top: 10px; }
+  footer { margin-top: 14px; }
+  @media (max-width: 710px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 490px) { .checks { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Wiederverwendbare Automatisierung bauen und das Abschlussprojekt erledigen</p>
+    <h1>Prüflabor für ein Kommandozeilenprogramm</h1>
+    <p class="subtle">Ein Pull Request fügt <code>tasks list</code> eine JSON-Ausgabe hinzu. Prüfe das neue Format, ohne den Standard kaputtzumachen.</p>
+  </header>
+
+  <section class="overview" aria-labelledby="review">
+    <div aria-live="polite">
+      <h2 id="review">Prüfung blockiert</h2>
+      <p id="summary">Revision 1 · 0 von 3 Prüfungen auf dieser Revision bestanden</p>
+      <p id="hint" class="subtle">Fang mit der Prüfung des Standardtexts an oder führe alle drei aus, um ihre Belege zu vergleichen.</p>
+    </div>
+    <div class="actions">
+      <button id="patch" disabled>Ursprüngliche Fußzeile wiederherstellen</button>
+      <button id="reset">Labor zurücksetzen</button>
+    </div>
+  </section>
+
+  <fieldset>
+    <legend>Gezielte Prüfungen wählen</legend>
+    <div class="checks">
+      <label class="check"><input type="checkbox" value="text" checked> <span><strong>Standardtext erhalten</strong><small>Standardausgabe genau vergleichen.</small></span> <span class="pill" id="state-text">Nicht ausgeführt</span></label>
+      <label class="check"><input type="checkbox" value="json" checked> <span><strong>JSON-Struktur prüfen</strong><small>Einlesen, Datentypen und Anzahl prüfen.</small></span> <span class="pill" id="state-json">Nicht ausgeführt</span></label>
+      <label class="check"><input type="checkbox" value="help" checked> <span><strong>Hilfe des Programms prüfen</strong><small>Option, Werte und Standard prüfen.</small></span> <span class="pill" id="state-help">Nicht ausgeführt</span></label>
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="primary" id="run">Ausgewählte Prüfungen ausführen</button>
+    <span class="subtle note" id="selection">3 selected</span>
+  </div>
+
+  <div class="workspace">
+    <section class="panel" aria-labelledby="diff-heading">
+      <div class="panel-head"><h2 id="diff-heading">Diff des Pull Requests</h2><span class="pill" id="revision">Revision 1</span></div>
+      <div class="tabs" role="tablist" aria-label="Geänderte Dateien">
+        <button role="tab" id="tab-format" aria-controls="diff-panel" aria-selected="true">Formatierung</button>
+        <button role="tab" id="tab-options" aria-controls="diff-panel" aria-selected="false" tabindex="-1">Optionen</button>
+        <button role="tab" id="tab-tests" aria-controls="diff-panel" aria-selected="false" tabindex="-1">Gezielte Tests</button>
+      </div>
+      <div id="diff-panel" role="tabpanel" aria-labelledby="tab-format"><pre id="diff" tabindex="0"></pre></div>
+    </section>
+    <section class="panel" aria-labelledby="terminal-heading">
+      <div class="panel-head"><h2 id="terminal-heading">Belege im Terminal</h2><span class="pill">Simulated</span></div>
+      <div id="terminal"></div>
+    </section>
+  </div>
+
+  <footer>
+    <button id="follow" hidden>Fragen, warum Exit-Code 0 nicht reicht</button>
+  </footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const keys = ["text", "json", "help"];
+  const boxes = [...document.querySelectorAll(".check input")];
+  const files = ["format", "options", "tests"];
+  const tabs = files.map(file => $("tab-" + file));
+  const rows = [
+    { id: 1, title: "Review draft", done: false },
+    { id: 2, title: "File notes", done: true }
+  ];
+  const expected = "1  [ ] Review draft\n2  [x] File notes\n2 tasks\n";
+  const help = "Usage: tasks list [options]\n\nOptions:\n  --format <text|json>  Output format (default: text)\n  --help                Show command help\n";
+  const commands = { text: "tasks list", json: "tasks list --format json", help: "tasks list --help" };
+  let rev = 1, activeFile = "format", evidence = {};
+
+  function unified(path, start, lines) {
+    const oldCount = lines.filter(line => !line.startsWith("+")).length;
+    const newCount = lines.filter(line => !line.startsWith("-")).length;
+    return [
+      `diff --git a/${path} b/${path}`,
+      `--- a/${path}`, `+++ b/${path}`,
+      `@@ -${start},${oldCount} +${start},${newCount} @@`, ...lines
+    ].join("\n");
+  }
+
+  function diffFor(file) {
+    if (file === "format") return unified("src/format.js", 1, [
+      "-export function formatList(tasks) {",
+      '+export function formatList(tasks, format = "text") {',
+      '+  if (format === "json") {',
+      "+    return JSON.stringify({ tasks, count: tasks.length }, null, 2);",
+      "+  }",
+      "   const lines = tasks.map(({ id, title, done }) =>",
+      '     `${id}  [${done ? "x" : " "}] ${title}`',
+      "   );",
+      ...(rev === 1 ? [
+        "-  lines.push(`${tasks.length} tasks`);",
+        "+  lines.push(`Total: ${tasks.length} tasks`);"
+      ] : ["   lines.push(`${tasks.length} tasks`);"]),
+      '   return lines.join("\\n");',
+      " }"
+    ]);
+    if (file === "options") return unified("src/commands/list.js", 8, [
+      " program.command('list')",
+      "   .description('List tasks')",
+      "+  .addOption(new Option('--format <text|json>', 'Output format')",
+      "+    .choices(['text', 'json']).default('text'))",
+      "-  .action(() => console.log(formatList(loadTasks())));",
+      "+  .action(({ format }) => console.log(formatList(loadTasks(), format)));"
+    ]);
+    return unified("test/list.test.js", 6, [
+      " test('default text is unchanged', async () => {",
+      "   const { stdout, exitCode } = await cli(['list']);",
+      "   assert.equal(exitCode, 0);",
+      '   assert.equal(stdout, "1  [ ] Review draft\\n2  [x] File notes\\n2 tasks\\n");',
+      " });",
+      "+",
+      "+test('JSON has the list contract', async () => {",
+      "+  const { stdout, exitCode } = await cli(['list', '--format', 'json']);",
+      "+  assert.equal(exitCode, 0);",
+      "+  const { tasks, count } = JSON.parse(stdout);",
+      "+  assert.ok(Array.isArray(tasks));",
+      "+  for (const { id, title, done } of tasks) {",
+      "+    assert.equal(typeof id, 'number');",
+      "+    assert.equal(typeof title, 'string');",
+      "+    assert.equal(typeof done, 'boolean');",
+      "+  }",
+      "+  assert.equal(typeof count, 'number');",
+      "+  assert.equal(count, tasks.length);",
+      "+});",
+      "+",
+      "+test('help documents format', async () => {",
+      "+  const { stdout, exitCode } = await cli(['list', '--help']);",
+      "+  assert.equal(exitCode, 0);",
+      "+  assert.match(stdout, /--format\\s+<text\\|json>[^\\n]*\\(default:\\s*text\\)/);",
+      "+});"
+    ]);
+  }
+
+  function add(parent, tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    parent.append(node);
+    return node;
+  }
+
+  function paintDiff(parent, text) {
+    parent.replaceChildren();
+    text.split("\n").forEach((line, i) => {
+      if (i) parent.append("\n");
+      const meta = /^(diff |---|\+\+\+|@@)/.test(line);
+      add(parent, "span", line, meta ? "diffmeta" : line.startsWith("+") ? "add" : line.startsWith("-") ? "remove" : "");
+    });
+  }
+
+  function showFile(file) {
+    activeFile = file;
+    tabs.forEach((tab, i) => {
+      const current = files[i] === file;
+      tab.setAttribute("aria-selected", current);
+      tab.tabIndex = current ? 0 : -1;
+    });
+    $("diff-panel").setAttribute("aria-labelledby", "tab-" + file);
+    paintDiff($("diff"), diffFor(file));
+  }
+
+  function runCheck(key) {
+    const exitCode = 0;
+    const stdout = key === "text"
+      ? (rev === 1 ? expected.replace("2 tasks\n", "Total: 2 tasks\n") : expected)
+      : key === "json" ? JSON.stringify({ tasks: rows, count: rows.length }, null, 2) + "\n" : help;
+    let valid = false;
+    if (key === "text") valid = stdout === expected;
+    if (key === "json") {
+      try {
+        const value = JSON.parse(stdout);
+        valid = value !== null && Array.isArray(value.tasks) &&
+          value.tasks.every(task => task !== null && typeof task.id === "number" &&
+            typeof task.title === "string" && typeof task.done === "boolean") &&
+          typeof value.count === "number" && value.count === value.tasks.length;
+      } catch { valid = false; }
+    }
+    if (key === "help") valid = /--format\s+<text\|json>[^\n]*\(default:\s*text\)/.test(stdout);
+    return { rev, stdout, exitCode, passed: exitCode === 0 && valid };
+  }
+
+  function status(key) {
+    const result = evidence[key];
+    return !result ? "Nicht ausgeführt" : result.rev !== rev ? "Veraltet" : result.passed ? "Bestanden" : "Gescheitert";
+  }
+
+  function renderTerminal() {
+    const panel = $("terminal");
+    panel.replaceChildren();
+    if (!keys.some(key => evidence[key])) {
+      add(panel, "p", "Führe eine Prüfung aus, um Standardausgabe, Exit-Status und das Geprüfte zu sehen.", "empty subtle note");
+      return;
+    }
+    for (const key of keys) {
+      const result = evidence[key];
+      if (!result) continue;
+      const entry = add(panel, "article", undefined, "entry");
+      add(add(entry, "h3"), "code", "$ " + commands[key]);
+      add(entry, "small", "Revision " + result.rev + " · Exit code " + result.exitCode + " · Standardausgabe", "terminal-label");
+      const output = add(entry, "pre", result.stdout.trimEnd());
+      output.tabIndex = 0;
+      const badge = add(entry, "span", status(key), "pill");
+      badge.dataset.state = status(key);
+      const detail = key === "text"
+        ? (result.passed ? "Die Standardausgabe entspricht genau dem Ausgangszustand, einschließlich des letzten Zeilenumbruchs." : "Genauer Vergleich gescheitert: Die Fußzeile hat sich geändert, obwohl der Befehl erfolgreich war.")
+        : key === "json" ? "Standardausgabe eingelesen; Array tasks, Datentypen der Felder und Gleichheit der Anzahl geprüft."
+        : "Option, beide erlaubten Werte und den Standard text gefunden. Eine vollständige Momentaufnahme der Hilfe ist nicht nötig.";
+      add(entry, "p", (result.rev !== rev ? "Vorherige Revision: " : "") + detail, "note");
+      if (key === "text" && !result.passed) {
+        const excerpt = add(entry, "pre");
+        excerpt.tabIndex = 0;
+        paintDiff(excerpt, "--- expected stdout\n+++ actual stdout\n@@ -3 +3 @@\n-2 tasks\n+Total: 2 tasks");
+      }
+    }
+  }
+
+  function selection() {
+    const count = boxes.filter(box => box.checked).length;
+    $("run").disabled = count === 0;
+    $("selection").textContent = count + " ausgewählt";
+  }
+
+  function render() {
+    const passed = keys.filter(key => status(key) === "Bestanden").length;
+    $("review").textContent = passed === 3 ? "Bereit zur Prüfung" : "Prüfung blockiert";
+    $("review").dataset.state = passed === 3 ? "Bestanden" : "Nicht ausgeführt";
+    $("summary").textContent = `Revision ${rev} · ${passed} von 3 Prüfungen auf dieser Revision bestanden`;
+    $("revision").textContent = "Revision " + rev;
+    $("patch").disabled = rev !== 1 || status("text") !== "Gescheitert";
+    $("patch").textContent = rev === 1 ? "Ursprüngliche Fußzeile wiederherstellen" : "Ursprüngliche Fußzeile wiederhergestellt";
+    $("hint").textContent = passed === 3
+      ? "Für alle drei Vereinbarungen gibt es bestandene Belege auf der aktuellen Revision."
+      : rev === 2 ? "Führe die Prüfungen erneut aus. Ergebnisse von Revision 1 zählen nicht für Revision 2."
+      : status("text") === "Gescheitert" ? "Vergleiche die Fußzeile im Terminal und übernimm dann die einzeilige Korrektur."
+      : "Führe die Prüfung des Standardtexts aus, um herauszufinden, ob sich die bisherige Ausgabe geändert hat.";
+    keys.forEach(key => {
+      const badge = $("state-" + key);
+      badge.textContent = badge.dataset.state = status(key);
+    });
+    selection();
+    showFile(activeFile);
+    renderTerminal();
+  }
+
+  boxes.forEach(box => box.addEventListener("change", selection));
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => showFile(files[i]));
+    tab.addEventListener("keydown", event => {
+      const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      showFile(files[next]);
+      tabs[next].focus();
+    });
+  });
+  $("run").addEventListener("click", () => {
+    boxes.filter(box => box.checked).forEach(box => { evidence[box.value] = runCheck(box.value); });
+    render();
+  });
+  $("patch").addEventListener("click", () => {
+    if ($("patch").disabled) return;
+    rev = 2;
+    activeFile = "format";
+    render();
+    $("run").focus();
+  });
+  $("reset").addEventListener("click", () => {
+    rev = 1;
+    evidence = {};
+    activeFile = "format";
+    boxes.forEach(box => { box.checked = true; });
+    render();
+  });
+  if (typeof sendPrompt === "function") {
+    $("follow").hidden = false;
+    $("follow").addEventListener("click", () => sendPrompt("Warum kann ein Kommandozeilenprogramm mit Exit-Code 0 enden und trotzdem bei der Prüfung durchfallen?"));
+  }
+  render();
+})();
+</script>
+</body>
+</html>
