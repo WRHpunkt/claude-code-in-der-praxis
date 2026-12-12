@@ -40,3 +40,7 @@ npm test
 - ein Zugang zu Claude Code, siehe die Schnellstart-Anleitung unter https://code.claude.com/docs/de/quickstart
 
 Schau in die Musterlösung erst, wenn du ein Kapitel selbst versucht hast.
+
+## Lizenz
+
+Das Begleitmaterial in diesem Repository steht unter der MIT-Lizenz, siehe `LICENSE`. Der Buchtext selbst ist nicht Teil dieses Repositorys.
