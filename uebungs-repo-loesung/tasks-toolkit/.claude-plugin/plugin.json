@@ -1,6 +1,6 @@
 {
   "name": "tasks-toolkit",
-  "description": "Übergabe-Skill und Datenschutz-Hook aus dem Claude-Code-Übungsbuch",
+  "description": "Übergabe-Skill und Schutz-Hook für Testdaten aus dem Claude-Code-Übungsbuch",
   "version": "1.0.0",
   "author": {
     "name": "Dein Name"
