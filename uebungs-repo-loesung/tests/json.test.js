@@ -26,6 +26,11 @@ test('list --json prints the open tasks as JSON', () => {
 test('list --json --all includes completed tasks', () => {
   const ids = JSON.parse(run('list', '--json', '--all').out).map((t) => t.id);
   assert.deepStrictEqual(ids, [7, 12, 19]);
+  for (const all of [false, true]) {
+    const result = run('list', '--json', '--limit', '2', ...(all ? ['--all'] : []));
+    assert.strictEqual(result.code, 0, result.err);
+    assert.deepStrictEqual(JSON.parse(result.out).map((t) => t.id), all ? [7, 12] : [12, 19]);
+  }
 });
 
 test('list --json prints [] when nothing is left', () => {

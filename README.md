@@ -2,11 +2,15 @@
 
 Übungsmaterial zum Selbstlernbuch „Claude Code in der Praxis. Ein Selbstlernbuch mit Übungen zu Planung, Tests und Automatisierung“ von Wolf Rainer Hann.
 
+[Korrekturen, Versionshinweise und Download zur Buchausgabe](AKTUALISIERUNGEN.md)
+
+
 | Ordner | Inhalt |
 | --- | --- |
 | `uebungs-repo/` | das Aufgabenlisten-Programm, mit dem du im ganzen Buch arbeitest |
 | `uebungs-repo-loesung/` | die Musterlösung nach allen Kapiteln |
 | `Uebungen/` | elf interaktive Übungen als HTML-Dateien, offline im Browser zu öffnen |
+| [praxis-schichtwechsel](praxis-schichtwechsel/) | Zweites Praxisprojekt mit Ausgangsstand und Lösung |
 
 ## Herunterladen
 
@@ -21,13 +25,13 @@ Ohne Git: oben auf **Code** und dann **Download ZIP** klicken, entpacken und den
 
 ## Loslegen
 
-Kopiere `uebungs-repo/` an einen eigenen Ort und mach daraus ein neues Git-Repository. Unter Windows nimmst du dafür Git Bash oder WSL.
+Verwende einen freien Zielordner. Kopiere `uebungs-repo/` an einen eigenen Ort und mach daraus ein neues Git-Repository. Unter Windows nimmst du dafür Git Bash oder WSL.
 
 ```bash
 cp -R ~/claude-code-in-der-praxis/uebungs-repo ~/claude-uebung
 cd ~/claude-uebung
 git init -b main
-git add .
+git add -- .gitignore README.md bin data package.json src tests
 git commit -m "Ausgangszustand"
 npm test
 ```

@@ -1,0 +1,7 @@
+[
+  {"id":"T-41","status":"offen","prioritaet":3,"titel":"Drucker einrichten"},
+  {"id":"T-42","status":"erledigt","prioritaet":1,"titel":"Zugang erneuern"},
+  {"id":"T-43","status":"wartet","prioritaet":1,"titel":"Liefertermin bestaetigen"},
+  {"id":"T-44","status":"offen","prioritaet":2,"titel":"Angebot versenden"},
+  {"id":"T-45","status":"offen","prioritaet":1,"titel":"Kassenfehler untersuchen"}
+]

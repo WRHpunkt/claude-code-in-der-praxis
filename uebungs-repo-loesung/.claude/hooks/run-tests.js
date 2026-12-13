@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Stop hook: Claude may only finish its turn when the test suite passes.
+// Stop hook: Run tests on the first stop and report failures.
 // Exit 2 sends Claude back to work; the test output on stderr says why.
 const { spawnSync } = require('node:child_process');
 
@@ -7,7 +7,7 @@ let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', () => {
   const event = JSON.parse(input || '{}');
-  // Already sent back once and still failing: let Claude stop and report.
+  // Skip the repeat stop without running the tests again.
   if (event.stop_hook_active === true) process.exit(0);
 
   const root = process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd();
