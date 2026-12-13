@@ -1,9 +1,8 @@
-# Claude Code in der Praxis – Begleitmaterial
+# Claude Code in der Praxis
 
-Übungsmaterial zum Selbstlernbuch „Claude Code in der Praxis. Ein Selbstlernbuch mit Übungen zu Planung, Tests und Automatisierung“ von Wolf Rainer Hann.
+Begleitmaterial zur **1. Auflage** des Selbstlernbuchs von Wolf Rainer Hann.
 
-[Korrekturen, Versionshinweise und Download zur Buchausgabe](AKTUALISIERUNGEN.md)
-
+[Korrekturen und Aktualisierungen](AKTUALISIERUNGEN.md) · [Fehler melden](https://github.com/WRHpunkt/claude-code-in-der-praxis/issues)
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -21,7 +20,7 @@ cd ~
 git clone https://github.com/WRHpunkt/claude-code-in-der-praxis.git
 ```
 
-Ohne Git: oben auf **Code** und dann **Download ZIP** klicken, entpacken und den Ordner in `claude-code-in-der-praxis` umbenennen.
+Für den ZIP-Download oben auf **Code → Download ZIP** klicken, die Datei im Benutzerordner entpacken und den Ordner in `claude-code-in-der-praxis` umbenennen.
 
 ## Loslegen
 
@@ -48,5 +47,3 @@ Schau in die Musterlösung erst, wenn du ein Kapitel selbst versucht hast.
 ## Lizenz
 
 Das Begleitmaterial in diesem Repository steht unter der MIT-Lizenz, siehe `LICENSE`. Der Buchtext selbst ist nicht Teil dieses Repositorys.
-
-Aktueller Buchstand · [Dezember 2026, zweite Fassung](https://github.com/WRHpunkt/claude-code-in-der-praxis/archive/refs/tags/buch-2026-12-r2.zip). Die Korrekturseite dokumentiert den Unterschied zur ersten Fassung.
