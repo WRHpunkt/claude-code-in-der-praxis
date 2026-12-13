@@ -48,3 +48,5 @@ Schau in die Musterlösung erst, wenn du ein Kapitel selbst versucht hast.
 ## Lizenz
 
 Das Begleitmaterial in diesem Repository steht unter der MIT-Lizenz, siehe `LICENSE`. Der Buchtext selbst ist nicht Teil dieses Repositorys.
+
+Aktueller Buchstand · [Dezember 2026, zweite Fassung](https://github.com/WRHpunkt/claude-code-in-der-praxis/archive/refs/tags/buch-2026-12-r2.zip). Die Korrekturseite dokumentiert den Unterschied zur ersten Fassung.

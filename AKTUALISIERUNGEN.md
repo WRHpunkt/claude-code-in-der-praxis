@@ -1,5 +1,15 @@
 # Claude Code in der Praxis · Korrekturen und Aktualisierungen
 
+## 13. Dezember 2026 · Überarbeitete Fassung
+
+[Download buch-2026-12-r2](https://github.com/WRHpunkt/claude-code-in-der-praxis/archive/refs/tags/buch-2026-12-r2.zip)
+
+Kapitel 8 und 10 · Beide Hooks und die Plugin-Kopie behandeln fehlerhafte Eingaben. Kapitel 11 und 12 · Die Anleitung führt über den geprüften Arbeitsstand bis zum Merge.
+
+Bei ungültigem JSON liefern die Skripte Status 2. Die Tests des Übungsprogramms bleiben unverändert. Prüfe geänderte Hooks vor dem Einsatz. Der bisherige Tag buch-2026-12 bleibt erhalten.
+
+## Erste Fassung
+
 **Ausgabe Dezember 2026 · Stand 13. Dezember 2026**
 
 Vergleiche bei Abweichungen zuerst deine Buchausgabe und den betroffenen Abschnitt. Die Kapitelnummern beziehen sich auf das Buch von Wolf Rainer Hann. Die Lernprojekte verwenden Node.js ab Version 20.

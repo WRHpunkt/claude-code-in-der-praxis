@@ -7,7 +7,14 @@ const path = require('node:path');
 let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', () => {
-  const event = JSON.parse(input || '{}');
+  let event;
+  try {
+    event = JSON.parse(input);
+    if (!event || typeof event !== 'object' || Array.isArray(event)) throw Error();
+  } catch {
+    process.stderr.write('Invalid hook input. Check the event before continuing.\n');
+    process.exit(2);
+  }
   const file = (event.tool_input && event.tool_input.file_path) || '';
   const root = process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd();
   const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join('/');

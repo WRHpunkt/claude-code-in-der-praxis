@@ -6,7 +6,14 @@ const { spawnSync } = require('node:child_process');
 let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', () => {
-  const event = JSON.parse(input || '{}');
+  let event;
+  try {
+    event = JSON.parse(input);
+    if (!event || typeof event !== 'object' || Array.isArray(event)) throw Error();
+  } catch {
+    process.stderr.write('Invalid hook input. Check the event before continuing.\n');
+    process.exit(2);
+  }
   // Skip the repeat stop without running the tests again.
   if (event.stop_hook_active === true) process.exit(0);
 
