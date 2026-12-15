@@ -20,7 +20,7 @@ cd ~
 git clone https://github.com/WRHpunkt/claude-code-in-der-praxis.git
 ```
 
-Für den ZIP-Download oben auf **Code → Download ZIP** klicken, die Datei im Benutzerordner entpacken und den Ordner in `claude-code-in-der-praxis` umbenennen.
+Für die Beispiele im Buch verwende den [festen ZIP-Download zur Buchausgabe](https://github.com/WRHpunkt/claude-code-in-der-praxis/archive/refs/tags/buch-2026-12-r4.zip). Entpacke die Datei im Benutzerordner und benenne den entpackten Ordner in `claude-code-in-der-praxis` um.
 
 ## Loslegen
 
