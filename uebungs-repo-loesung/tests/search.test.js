@@ -45,7 +45,7 @@ test('completed matches require --all and no matches yield []', () => {
 });
 
 test('missing and empty search arguments fail without output on stdout', () => {
-  for (const args of [[], ['']]) {
+  for (const args of [[], [''], ['--json'], ['--all'], ['--limit', '1'], ['--search', 'x']]) {
     const result = list('--search', ...args);
     assert.strictEqual(result.status, 1);
     assert.strictEqual(result.stdout, '');

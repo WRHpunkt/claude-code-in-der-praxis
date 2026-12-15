@@ -344,10 +344,10 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
   all("[data-run]").forEach(b => b.onclick = () => {
     const group = b.dataset.run;
     const id = group === "pair" ? pair : scope;
-    const prediction = $(group + "Vorhersage").value;
+    const prediction = $(group + "Prediction").value;
     if (!prediction) {
       $(group + "Feedback").textContent = "Gib zuerst eine Vorhersage ab.";
-      $(group + "Vorhersage").focus();
+      $(group + "Prediction").focus();
       return;
     }
     const run = runs[id];

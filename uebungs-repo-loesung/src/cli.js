@@ -10,6 +10,9 @@ const USAGE = [
 ];
 
 function parseLimit(value) {
+  if (typeof value === 'string' && !value.trim()) {
+    throw new Error('--limit needs a whole number');
+  }
   const limit = Number(value);
   if (!Number.isInteger(limit)) {
     throw new Error(`--limit needs a whole number, got "${value}"`);
@@ -30,7 +33,7 @@ function parseListOptions(args) {
       options.limit = parseLimit(args[++i]);
     } else if (arg === '--search') {
       const text = args[++i];
-      if (!text) throw new Error('--search needs a text');
+      if (!text || ['--json', '--limit', '--all', '--search'].includes(text)) throw new Error('--search needs a text');
       options.search = text;
     } else if (arg === '--json') {
       options.json = true;

@@ -12,5 +12,7 @@ test('parseLimit rejects a negative number', () => {
 });
 
 test('parseLimit rejects text', () => {
-  assert.throws(() => parseLimit('abc'), /whole number/);
+  for (const value of ['abc', '', '  ', undefined]) {
+    assert.throws(() => parseLimit(value), /whole number/);
+  }
 });

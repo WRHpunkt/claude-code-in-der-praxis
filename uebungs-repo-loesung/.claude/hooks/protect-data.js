@@ -15,7 +15,14 @@ process.stdin.on('end', () => {
     process.stderr.write('Invalid hook input. Check the event before continuing.\n');
     process.exit(2);
   }
-  const file = (event.tool_input && event.tool_input.file_path) || '';
+  function invalid() {
+    process.stderr.write('Invalid hook input. Check the event before continuing.\n');
+    process.exit(2);
+  }
+  const valid = value => typeof value === 'string' && value.trim() && !value.includes('\0');
+  if (event.cwd !== undefined && (!valid(event.cwd) || !path.isAbsolute(event.cwd))) invalid();
+  const file = event.tool_input?.file_path;
+  if (!valid(file)) invalid();
   const root = process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd();
   const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
 
