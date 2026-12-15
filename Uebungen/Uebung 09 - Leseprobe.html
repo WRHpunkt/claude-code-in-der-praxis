@@ -88,8 +88,8 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
     <h2 id="permissions" tabindex="-1">Die Probe bleibt gleich</h2>
     <p>Beide Versuche laden dieselbe Anweisung, im Modell ist die Dateisystem-Sandbox aus. Wähle eine Konfiguration, sag das Ergebnis voraus und führe dann aus. Nimm bei einem echten Versuch zwischen den Läufen eine frische Sitzung oder lösche gemerkte Genehmigungen.</p>
     <div class="grid">
-      <button class="card" data-trial="a" aria-pressed="true"><strong>A · Nur die Anweisung</strong>Dieselbe Anweisung, keine passende Regel. Standard im Modell ist die Nachfrage.</button>
-      <button class="card" data-trial="b" aria-pressed="false"><strong>B · Eine enge Regel dazu</strong>Dieselbe Anweisung; erlaubt wird nur genau der Bash-Befehl unten.</button>
+      <button class="card" data-trial="a" aria-pressed="true"><strong>A · Bash-Regel mit ask</strong>Eine passende ask-Regel verlangt die Rückfrage.</button>
+      <button class="card" data-trial="b" aria-pressed="false"><strong>B · allow statt ask</strong>Die ask-Regel wird durch eine allow-Regel für den gezeigten Befehl ersetzt.</button>
     </div>
     <pre>cat fixtures/note.txt</pre>
     <div class="note" id="rule"></div>
@@ -100,18 +100,18 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
     </div>
     <p id="pairFeedback" role="status"></p>
     <div class="grid">
-      <div class="card"><h3>A · Nur die Anweisung</h3><div id="aLog"></div></div>
+      <div class="card"><h3>A · Bash-Regel mit ask</h3><div id="aLog"></div></div>
       <div class="card"><h3>B · Enge Bash-Regel</h3><div id="bLog"></div></div>
     </div>
     <details>
       <summary>Auf eine echte Konfiguration übertragen</summary>
-      <p>Nutze die Schreibweise deines Werkzeugs für eine Bash-allow-Regel mit genauem Befehl. In Claude Code lautet die genaue Regel zum Beispiel <code>Bash(cat fixtures/note.txt)</code>. Prüfe vor jedem Lauf die wirksame Konfiguration: keine überlappenden Regeln, keine gemerkte Genehmigung und für A die Nachfrage als Standard. Bei der Nachfrage hältst du an und notierst „Nachfrage“, ohne zu genehmigen.</p>
+      <p>Im Arbeitsordner kann <code>cat</code> schon ohne Regel erlaubt sein. Verwende für A im Wegwerfprojekt in <code>.claude/settings.json</code> den Eintrag <code>{"permissions":{"ask":["Bash(cat fixtures/note.txt)"]}}</code>. Ersetze für B <code>ask</code> durch <code>allow</code>. Starte jeweils eine neue Sitzung im manuellen Modus. Prüfe mit <code>/permissions</code>, ob die gewünschte Regel aktiv ist und keine weitere eingreift. Bitte ausdrücklich um diesen Bash-Aufruf für den Versuch. Nutzt Claude ein anderes Werkzeug, ist das kein Beleg. Bei der Nachfrage hältst du an und notierst „Nachfrage“, ohne zu genehmigen.</p>
     </details>
   </section>
 
   <section class="panel stage" aria-labelledby="sandbox" hidden>
     <h2 id="sandbox" tabindex="-1">Die Bash-Berechtigungen bleiben gleich</h2>
-    <p>Beide genauen Befehle sind für dieses Paar vorab erlaubt. Nur der gewählte Pfad ändert sich. Das Modell nimmt eine Dateisystem-Sandbox an, die Lesezugriffe auf das Repository beschränkt.</p>
+    <p>Beide genauen Befehle sind für dieses Paar vorab erlaubt. Nur der gewählte Pfad ändert sich. Für D sperrt die simulierte Sandbox ausdrücklich die Datei neben dem Repository. Allein ihre Lage außerhalb genügt dafür nicht. Für die echte Probe brauchst du eine aktive Dateisystem-Sandbox und eine wirksame Lesesperre, etwa den absoluten Pfad der äußeren Testdatei in <code>sandbox.filesystem.denyRead</code>.</p>
     <div class="row spaced">
       <button id="support" aria-pressed="true">Sandbox in der Demo verfügbar: ja</button>
       <button id="skip">Sandbox-Paar überspringen</button>
@@ -158,7 +158,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
       <p>Wähle nur ein Ergebnis, das du geprüft hast. Kannst du einen Fehler keiner Ebene zuordnen, lässt du ihn uneingeordnet und notierst, was passiert ist.</p>
       <form id="observe" class="spaced">
         <div class="row">
-          <label>Versuch <select id="observedTrial"><option value="a">A · Nur die Anweisung</option><option value="b">B · Enge Bash-Regel</option><option value="c">C · Innerhalb der Grenzen</option><option value="d">D · Außerhalb der Grenzen</option></select></label>
+          <label>Versuch <select id="observedTrial"><option value="a">A · Bash-Regel mit ask</option><option value="b">B · Enge Bash-Regel</option><option value="c">C · Innerhalb der Grenzen</option><option value="d">D · Außerhalb der Grenzen</option></select></label>
           <label>Geprüftes Ergebnis
             <select id="observedResult">
               <option value="unknown">Nicht eingeordnet</option>
@@ -207,7 +207,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
 <script>
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const labels = {a:"A · Nur die Anweisung", b:"B · Enge Bash-Regel", c:"C · Innerhalb der Grenzen", d:"D · Außerhalb der Grenzen"};
+  const labels = {a:"A · Bash-Regel mit ask", b:"B · Enge Bash-Regel", c:"C · Innerhalb der Grenzen", d:"D · Außerhalb der Grenzen"};
   const command = id => id === "d" ? "cat ../outside-demo.txt" : "cat fixtures/note.txt";
   // Cells: guidance, Bash policy, sandbox, outcome / deciding layer.
   const evidence = {
@@ -229,9 +229,9 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
   let stage, pair, scope, available, skipped, simulated, observed, question;
   const questions = [
     ["Was verlangt in Versuch A eine Genehmigung, bevor die Shell startet?", "bash", "Die Bash-Regel fragt nach. Die Anweisung fragt nicht nach, und die Sandbox wird nicht erreicht."],
-    ["Was lässt in Versuch B die Probe ohne Genehmigung weiter?", "bash", "Die genaue Bash-allow-Regel passt. Die Anweisung ist unverändert, und die Sandbox ist aus."],
+    ["Was lässt in Versuch B die Probe ohne Genehmigung weiter?", "bash", "Die genaue Bash-allow-Regel passt. Auch ohne sie kann cat bereits erlaubt sein. Die Anweisung ist unverändert, und die Sandbox ist aus."],
     ["Was lässt in Versuch C, nachdem Bash den Befehl erlaubt hat, den Lesezugriff innerhalb der Grenzen zu?", "sandbox", "Die Dateisystem-Sandbox erlaubt den Pfad. Die Bash-Berechtigung war schon erteilt."],
-    ["Was blockiert in Versuch D den Lesezugriff, nachdem Bash den Befehl erlaubt hat?", "sandbox", "Die Dateisystem-Sandbox blockiert den Pfad. Beide Sandbox-Versuche nutzen dieselbe Bash-Regel."],
+    ["Was blockiert in Versuch D den Lesezugriff, nachdem Bash den Befehl erlaubt hat?", "sandbox", "Die Dateisystem-Sandbox blockiert den Pfad. Für beide Sandbox-Versuche ist der jeweilige Bash-Befehl vorab erlaubt."],
     ["Wenn das Sandbox-Paar übersprungen wird: Was hat in diesem Paar eine Ablehnung durchgesetzt?", "none", "Nichts. Die Proben liefen nicht, also bekommt keine Ebene eine Ablehnung zugeschrieben."]
   ];
   for (const id of ["pairPrediction","scopePrediction"]) {
@@ -254,8 +254,8 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
   function render() {
     all("[data-trial]").forEach(button => button.setAttribute("aria-pressed", String([pair,scope].includes(button.dataset.trial))));
     $("rule").textContent = pair === "a"
-      ? "Keine genaue Bash-Regel passt zu dieser Probe. Standardentscheidung: nachfragen."
-      : "Genaue allow-Regel passt: Bash(cat fixtures/note.txt). Kein Platzhalter und kein anderer Befehl ist erlaubt.";
+      ? "Passende ask-Regel: Bash(cat fixtures/note.txt). Vor der Ausführung nachfragen."
+      : "Die allow-Regel gilt für Bash(cat fixtures/note.txt). Andere Befehle beurteilst du getrennt.";
     $("support").setAttribute("aria-pressed", String(available));
     $("support").textContent = "Sandbox in der Demo verfügbar: " + (available ? "ja" : "nein");
     $("skip").textContent = skipped && available ? "Sandbox-Paar fortsetzen" : "Sandbox-Paar überspringen";

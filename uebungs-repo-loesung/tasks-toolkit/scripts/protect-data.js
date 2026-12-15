@@ -26,7 +26,8 @@ process.stdin.on('end', () => {
   const root = process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd();
   const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
 
-  if (rel === 'data/tasks.json' || rel.startsWith('tests/fixtures/')) {
+  const key = rel.toLowerCase();
+  if (key.startsWith('data/') || key.startsWith('tests/fixtures/')) {
     process.stderr.write(
       `Blocked: ${rel} is protected. Work on a copy and point TASKS_FILE at it.\n`
     );

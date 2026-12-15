@@ -310,7 +310,7 @@ Tests       1 passed | 1 skipped (2)</pre>
       const missed = decisions.map((d, i) => decisionAnswers[i] === String(d.answer) ? '' : hints[i]).filter(Boolean);
       decisionFeedback = missed.length
         ? '<strong>Überprüfe deine Entscheidung.</strong><ul>' + missed.map(hint => `<li>${hint}</li>`).join('') + '</ul>'
-        : '<strong>So noch nicht annehmbar.</strong> Die vorhandene Änderung am Präfix bleibt erhalten, die Korrektur der Prüfung und der Test gehören zum Umfang, und nach der Änderung am Standardlimit fragst du, bevor du den ganzen Patch annimmst.';
+        : '<strong>Richtig entschieden. Der Patch ist noch nicht bereit.</strong> Die vorhandene Änderung am Präfix bleibt erhalten, die Korrektur der Prüfung und der Test gehören zum Umfang, und nach der Änderung am Standardlimit fragst du, bevor du den ganzen Patch annimmst.';
       $('decision-feedback').innerHTML = decisionFeedback;
     }
   });

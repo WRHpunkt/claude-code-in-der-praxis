@@ -65,25 +65,26 @@
 
   <section class="panel" aria-labelledby="outcome-title">
     <h2 id="outcome-title" tabindex="-1">Ergebnis festlegen</h2>
-    <p>Der Befehl <code>tasks list</code> bekommt eine optionale Option <code>--json</code>. Ohne die Option bleibt die bisherige Ausgabe.</p>
+    <p>In dieser vereinfachten Simulation mit zwei offenen Aufgaben arbeitest du am Plan. Der Befehl <code>tasks list</code> bekommt die Option <code>--json</code>. Ohne die Option bleibt die bisherige Ausgabe.</p>
     <div class="grid">
       <div class="card">
         <h3>Vorher: einfache Liste</h3>
         <pre><code>$ tasks list
-Inbox
-Today</code></pre>
+[ ] 12 Buy stamps
+[ ] 19 Call the plumber</code></pre>
       </div>
       <div class="card">
         <h3>Nachher: JSON auf Wunsch</h3>
         <pre><code>$ tasks list --json
-["Inbox","Today"]</code></pre>
+[{"id":12,"title":"Buy stamps","done":false},
+ {"id":19,"title":"Call the plumber","done":false}]</code></pre>
       </div>
     </div>
     <small>Alle Pfade, Befehle und Ausgaben in dieser Anleitung sind simuliert.</small>
     <fieldset>
       <legend>Welches Abnahmekriterium würdest du testen?</legend>
       <label class="choice"><input type="radio" name="outcome" value="default"><span><code>tasks list</code> gibt standardmäßig ein JSON-Array aus.</span></label>
-      <label class="choice"><input type="radio" name="outcome" value="both"><span><code>tasks list --json</code> gibt dieselben Aufgabennamen als JSON-Array aus, und <code>tasks list</code> gibt weiter einen Namen pro Zeile aus.</span></label>
+      <label class="choice"><input type="radio" name="outcome" value="both"><span><code>tasks list --json</code> gibt dieselben Aufgaben mit id, title und done als JSON-Array aus, und <code>tasks list</code> gibt weiter eine Aufgabe pro Zeile aus.</span></label>
     </fieldset>
     <div id="outcome-feedback" aria-live="polite"></div>
   </section>
@@ -107,22 +108,22 @@ Today</code></pre>
     <details>
       <summary>Registrierung des Befehls gelesen · <code>src/cli/list.js</code></summary>
       <pre><code>program.command('list').action(() =&gt; {
-  const names = loadTaskNames();
-  process.stdout.write(formatList(names));
+  const tasks = loadOpenTasks();
+  process.stdout.write(formatList(tasks));
 });</code></pre>
-      <p>Der Handler hat die Namen schon, bevor er sie formatiert, registriert aber keine Option <code>--json</code>.</p>
+      <p>Der Handler hat die Aufgaben schon, bevor er sie formatiert, registriert aber keine Option <code>--json</code>.</p>
     </details>
     <details>
       <summary>Aktuellen Formatierer gelesen · <code>src/format/list.js</code></summary>
-      <pre><code>export function formatList(names) {
-  return names.map(name =&gt; `${name}\n`).join('');
+      <pre><code>export function formatList(tasks) {
+  return tasks.map(t =&gt; `[ ] ${t.id} ${t.title}\n`).join('');
 }</code></pre>
       <p>Der Formatierer erzeugt schon die einfache Ausgabe, die erhalten bleiben soll.</p>
     </details>
     <details>
       <summary>Tests des Programms gelesen · <code>test/cli/list.test.js</code></summary>
-      <pre><code>test('list prints one name per line', () =&gt; {
-  assert.equal(run('list'), 'Inbox\nToday\n');
+      <pre><code>test('list prints one task per line', () =&gt; {
+  assert.equal(run('list'), '[ ] 12 Buy stamps\n[ ] 19 Call the plumber\n');
 });</code></pre>
       <p>Der vorhandene Test prüft die einfache Ausgabe genau. Einen JSON-Fall gibt es nicht.</p>
     </details>
@@ -136,23 +137,24 @@ Today</code></pre>
       <article class="card">
         <h3>Wahrscheinliche Änderung · Befehl</h3>
         <p><code>src/cli/list.js</code></p>
-        <p>Der Handler hat die Namen, aber keine Option. <code>--json</code> registrieren und die Namen nur dann als JSON ausgeben, wenn die Option angegeben ist. Sonst weiter den aktuellen Formatierer aufrufen.</p>
+        <p>Der Handler hat die Aufgaben, aber keine Option. <code>--json</code> registrieren und die Aufgaben nur dann als JSON ausgeben, wenn die Option angegeben ist. Sonst weiter den aktuellen Formatierer aufrufen.</p>
       </article>
       <article class="card">
         <h3>Nur gelesen · Formatierer</h3>
         <p><code>src/format/list.js</code></p>
-        <p>Er gibt schon einen Namen pro Zeile aus, also bleibt er unverändert.</p>
+        <p>Er gibt schon eine Aufgabe pro Zeile aus, also bleibt er unverändert.</p>
       </article>
       <article class="card">
         <h3>Wahrscheinliche Änderung · Tests des Programms</h3>
         <p><code>test/cli/list.test.js</code></p>
-        <p>Den vorhandenen Test für die einfache Ausgabe behalten. Einen Fall hinzufügen, der die Ausgabe von <code>--json</code> einliest und die Namen in ihrer Reihenfolge prüft.</p>
+        <p>Den vorhandenen Test für die einfache Ausgabe behalten. Einen Fall hinzufügen, der die Ausgabe von <code>--json</code> einliest und die Werte aller drei Felder und die Reihenfolge prüft.</p>
       </article>
     </div>
     <div class="note">
       <h3>Gezielte Prüfung · Simuliert</h3>
       <pre><code>node --test test/cli/list.test.js</code></pre>
-      <p><strong>Erwartet:</strong> Beide Tests bestehen: Die einfache Ausgabe ist unverändert, und die JSON-Ausgabe ergibt eingelesen <code>["Inbox","Today"]</code>.</p>
+      <p><strong>Erwartet:</strong> Beide Tests bestehen: Die einfache Ausgabe ist unverändert, und die JSON-Ausgabe ergibt eingelesen <code>[{"id":12,"title":"Buy stamps","done":false},
+ {"id":19,"title":"Call the plumber","done":false}]</code>.</p>
       <p id="revision-note" hidden><strong>Überarbeitung:</strong> Beide Aufrufe mit denselben vorbereiteten Aufgaben ausführen. Das eingelesene JSON mit dem erwarteten Array vergleichen, damit unwichtige Leerzeichen den Test nicht beeinflussen. Für die einfache Ausgabe die genaue Prüfung der Standardausgabe behalten.</p>
     </div>
     <fieldset>
@@ -170,7 +172,7 @@ Today</code></pre>
     <p id="review-status"></p>
     <div class="actions">
       <button type="button" id="revise">Überarbeitung anfordern</button>
-      <button type="button" class="primary" id="authorize">Umsetzung freigeben</button>
+      <button type="button" class="primary" id="authorize">Plan für Kapitel 4 festhalten</button>
     </div>
     <div id="decision-feedback" aria-live="polite"></div>
   </section>
@@ -218,7 +220,7 @@ Today</code></pre>
     byId('authorize').disabled = !reviewed || authorized;
     byId('revise').disabled = authorized;
     byId('review-status').textContent = reviewed
-      ? 'Prüfliste vollständig. Gib nur frei, wenn der Plan fertig ist.'
+      ? 'Prüfliste vollständig. Halte den geprüften Plan fest. Setze ihn erst in Kapitel 4 um.'
       : 'Prüfliste unvollständig. Geh zurück und prüfe den Plan oder fordere eine Überarbeitung an.';
   }
 
@@ -282,7 +284,7 @@ Today</code></pre>
   });
   byId('authorize').addEventListener('click', () => {
     authorized = true;
-    note('decision-feedback', 'Entscheidung festgehalten: In der Simulation ist die Umsetzung freigegeben. Es wurden keine Befehle ausgeführt und keine Dateien geändert.');
+    note('decision-feedback', 'Entscheidung festgehalten: Der Plan gehört nun in SPEC-json.md. Die Umsetzung bleibt offen. Es wurden keine Befehle ausgeführt und keine Dateien geändert.');
     update();
     byId('decision-feedback').setAttribute('tabindex', '-1');
     byId('decision-feedback').focus();

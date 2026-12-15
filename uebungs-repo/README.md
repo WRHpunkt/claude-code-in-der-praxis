@@ -36,7 +36,7 @@ git log -1 --oneline
 npm test
 ```
 
-`npm test` sollte 9 bestandene Tests melden.
+`npm test` sollte neun bestandene Tests melden.
 
 ## Das Programm
 

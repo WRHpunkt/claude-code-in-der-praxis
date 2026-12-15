@@ -68,7 +68,7 @@
   <header>
     <div>
       <h1>Die Änderung testen und den Diff prüfen</h1>
-      <p>Abschlussprüfung eines Patches für ein Kommandozeilenprogramm</p>
+      <p>Der Parser unterscheidet eine fehlende Option von einem fehlenden Wert. Prüfe einen simulierten Patch nach den Regeln aus Kapitel 5 einschließlich der Vertiefung. In dieser Simulation führt ein CliError zu Status 1.</p>
     </div>
     <button id="reset" type="button">Simulation zurücksetzen</button>
   </header>
@@ -99,41 +99,45 @@
       <div class="head"><h2 id="diff-title">Vorgemerkter Diff</h2><span class="pill" id="revision"></span></div>
       <div id="files">
         <article class="card file">
-          <div class="row"><strong>Validation fix</strong><label class="check"><input type="checkbox" data-file="fix" aria-label="Korrektur der Prüfung vormerken" checked> <span></span></label></div>
+          <div class="row"><strong>Eingabeprüfung</strong><label class="check"><input type="checkbox" data-file="fix" aria-label="Korrektur der Prüfung vormerken" checked> <span></span></label></div>
           <details><summary><code>src/cli/parse.js</code></summary>
-<pre>  const raw = flags.limit ?? '10';
+<pre>  const raw = flags.limit;
+  if (raw === undefined) return {};  // option absent
 - const limit = parseInt(raw, 10);
 + const limit = Number(raw);
 + if (!/^[0-9]+$/.test(raw) ||
-+     !Number.isSafeInteger(limit) || limit &lt; 1) {
-+   throw new CliError('--limit must be a positive safe integer');
++     !Number.isSafeInteger(limit) || limit &lt; 0) {
++   const msg = /^-[0-9]+$/.test(raw) &amp;&amp; Number.isSafeInteger(limit)
++     ? '--limit must not be negative' : '--limit needs a whole number';
++   throw new CliError(msg);
 + }
   return { limit };</pre></details>
         </article>
         <article class="card file">
-          <div class="row"><strong>Regression tests</strong><label class="check"><input type="checkbox" data-file="tests" aria-label="Regressionstests vormerken" checked> <span></span></label></div>
+          <div class="row"><strong>Regressionstests</strong><label class="check"><input type="checkbox" data-file="tests" aria-label="Regressionstests vormerken" checked> <span></span></label></div>
           <details><summary><code>test/cli/limit.test.js</code></summary>
-<pre>+ test('accepts a positive limit', () =&gt; {
+<pre>+ test('accepts zero and a positive limit', () =&gt; {
++   assert.equal(runCli(['--limit', '0']).status, 0);
 +   assert.equal(runCli(['--limit', '3']).status, 0);
 + });
 + test('rejects invalid limits', () =&gt; {
-+   for (const value of ['0', '-1', '2.5', '3x', '9007199254740992']) {
++   for (const value of ['-1', '2.5', '3x', '9007199254740992', '', '1e1', '0x2']) {
 +     const result = runCli(['--limit', value]);
-+     assert.equal(result.status, 2);
-+     assert.match(result.stderr, /--limit must be a positive safe integer/);
++     assert.equal(result.status, 1);
++     assert.match(result.stderr, value === '-1' ? /must not be negative/ : /whole number/);
 +   }
 + });</pre></details>
         </article>
         <article class="card file">
-          <div class="row"><strong>Help text</strong><label class="check"><input type="checkbox" data-file="help" aria-label="Hilfetext vormerken" checked> <span></span></label></div>
+          <div class="row"><strong>Hilfetext</strong><label class="check"><input type="checkbox" data-file="help" aria-label="Hilfetext vormerken" checked> <span></span></label></div>
           <details><summary><code>src/cli/help.txt</code></summary>
-<pre>- --limit &lt;n&gt;  Maximum results (default: 10)
-+ --limit &lt;n&gt;  Maximum results (default: 10).
-+              Use decimal digits for a positive safe integer
-+              from 1 to 9007199254740991.</pre></details>
+<pre>- --limit &lt;n&gt;  Maximum results
++ --limit &lt;n&gt;  Maximum results.
++              Use decimal digits for a nonnegative safe integer
++              from 0 to 9007199254740991.</pre></details>
         </article>
         <article class="card file">
-          <div class="row"><strong>Formatting sweep</strong><label class="check"><input type="checkbox" data-file="format" aria-label="Formatierungs-Durchgang vormerken" checked> <span></span></label></div>
+          <div class="row"><strong>Formatierung anderer Dateien</strong><label class="check"><input type="checkbox" data-file="format" aria-label="Formatierungs-Durchgang vormerken" checked> <span></span></label></div>
           <details><summary><code>src/cli/banner.js</code></summary>
 <pre>- const banner = ['List', 'Export', 'Help'];
 + const banner = [
@@ -208,10 +212,10 @@
       ''
     ];
     if (coverage) {
-      lines.push('✓ Accepts a positive limit');
+      lines.push('✓ Accepts zero and a positive limit');
       lines.push(pass
         ? '✓ Rejects invalid limits with a clear error'
-        : '✗ Rejects invalid limits — for 0, expected exit 2, got 0');
+        : '✗ Rejects invalid limits — for -1, expected exit 1, got 0');
     } else {
       lines.push(suite === 'focused'
         ? 'In dieser Revision gibt es keine Testdatei für das Limit.'

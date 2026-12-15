@@ -10,14 +10,14 @@ const USAGE = [
 ];
 
 function parseLimit(value) {
-  if (typeof value === 'string' && !value.trim()) {
+  if (value === undefined || !/^-?\d+$/.test(String(value))) {
     throw new Error('--limit needs a whole number');
   }
   const limit = Number(value);
-  if (!Number.isInteger(limit)) {
+  if (!Number.isSafeInteger(limit)) {
     throw new Error(`--limit needs a whole number, got "${value}"`);
   }
-  if (limit < 0) {
+  if (limit < 0 || String(value).startsWith('-')) {
     throw new Error(`--limit must not be negative, got "${value}"`);
   }
   return limit;

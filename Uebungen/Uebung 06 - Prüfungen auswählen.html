@@ -96,15 +96,15 @@
         <pre><code> function main(argv) {
    const { limit } = parseArgs(argv);
 <span class="pass">+  if (limit !== undefined &amp;&amp; limit &lt; 0) {
-+    console.error("Limit must be nonnegative");
-+    return 2;
++    console.error("--limit must not be negative");
++    return 1;
 +  }</span>
    printItems(limit);
    return 0;
  }</code></pre>
         <fieldset id="diagnosis">
           <legend>Welche Zeilen bestimmen, was bei einem negativen Limit passiert?</legend>
-          <label><input type="radio" name="diff" value="guard"> Die Schutzbedingung für negative Limits und <code>return 2</code></label>
+          <label><input type="radio" name="diff" value="guard"> Die Schutzbedingung für negative Limits und <code>return 1</code></label>
           <label><input type="radio" name="diff" value="normal"> Der normale Weg, der mit <code>return 0</code> endet</label>
         </fieldset>
         <output id="diagnosis-note" aria-live="polite"></output>
@@ -133,7 +133,7 @@
   const checks = {
     positive: { name: "Positives Limit", args: "--limit 3", lines: "Ergebnis entspricht der Erwartung für ein positives Limit." },
     omitted: { name: "Option weggelassen", args: "(keine Option für das Limit)", lines: "Ergebnis entspricht der Erwartung für das Standardverhalten." },
-    negative: { name: "Negatives Limit", args: "--limit -1", lines: "Erwarteter Exit-Status: 2\nBeobachtet: Exit-Status weicht von 2 ab.\nTatsächlicher Exit-Status: nicht angegeben." }
+    negative: { name: "Negatives Limit", args: "--limit -1", lines: "Erwarteter Exit-Status: 1\nBeobachtet: Exit-Status weicht von 1 ab.\nTatsächlicher Exit-Status: nicht angegeben." }
   };
   const ids = Object.keys(checks);
   const panels = ["plan", "inspect", "decide"];
@@ -294,7 +294,7 @@
 
   $("diagnosis").addEventListener("change", event => {
     $("diagnosis-note").textContent = event.target.value === "guard"
-      ? "Ja. Die Schutzbedingung wählt den Weg für ungültige Eingaben. Der Ausschnitt gibt aus main den Wert 2 zurück, zeigt aber nicht, ob der Aufrufer diesen Rückgabewert als Exit-Status des Prozesses weitergibt. Prüfe diese Übergabe im echten Diff; das Protokoll allein belegt die Ursache nicht."
+      ? "Ja. Die Schutzbedingung wählt den Weg für ungültige Eingaben. Der Ausschnitt gibt aus main den Wert 1 zurück, zeigt aber nicht, ob der Aufrufer diesen Rückgabewert als Exit-Status des Prozesses weitergibt. Prüfe diese Übergabe im echten Diff; das Protokoll allein belegt die Ursache nicht."
       : "Dieser Weg behandelt gültige Eingaben. Such die Bedingung, die ein negatives Limit abfängt, und den Wert, den dieser Zweig zurückgibt.";
   });
 
@@ -307,7 +307,7 @@
     } else if (!run.includes("negative")) {
       reason = "Bestandene ausgewählte Prüfungen sind nützlich, aber ohne den Fall mit negativem Limit bleibt das Verhalten bei ungültigen Eingaben ungetestet. Füge ihn hinzu und führe erneut aus.";
     } else {
-      reason = "Der Fehler beim negativen Limit verhindert die Freigabe. Bestandene Prüfungen sind nützliche Belege, aber kein Ersatz für den erwarteten Exit-Status 2. Finde die Ursache der Abweichung, behebe sie und führe dann den negativen Fall und beide bestandenen Szenarien erneut aus.";
+      reason = "Der Fehler beim negativen Limit verhindert die Freigabe. Bestandene Prüfungen sind nützliche Belege, aber kein Ersatz für den erwarteten Exit-Status 1. Finde die Ursache der Abweichung, behebe sie und führe dann den negativen Fall und beide bestandenen Szenarien erneut aus.";
     }
     $("decision-note").textContent = verdict + reason;
   });
