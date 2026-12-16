@@ -43,7 +43,7 @@ npm test
 ```bash
 node bin/tasks.js list            # offene Aufgaben
 node bin/tasks.js list --all      # auch erledigte Aufgaben
-node bin/tasks.js list --limit 1  # nur die erste Aufgabe
+node bin/tasks.js list --limit 1  # nur die erste offene Aufgabe
 node bin/tasks.js add "Milch kaufen"
 node bin/tasks.js done 2
 ```

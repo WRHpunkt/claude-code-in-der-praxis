@@ -24,7 +24,7 @@ getrennt auf, wenn ihr Inhalt nicht untersucht wurde.
 Kopiere jeden genauen Testbefehl aus der verfügbaren
 Sitzungsausgabe und nenne sein beobachtetes Ergebnis, mit
 Exit-Status, falls sichtbar. Gibt es keine Testausgabe, sag das.
-Unterscheide von Personen gemeldete Ergebnisse von direkt
+Trenne Ergebnisse, die Personen gemeldet haben, von direkt
 beobachteter Ausgabe. Schließe nie aus einer Testdatei oder einem
 in der Dokumentation genannten Befehl auf ein Bestehen.
 

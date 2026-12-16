@@ -68,7 +68,7 @@
     <p>Führe diesen Befehl in deinem eigenen Terminal aus. Gibt er eine Versionsnummer aus, hakst du die Prüfung ab. Wird der Befehl nicht gefunden, gehst du vor dem Terminal-Teil noch einmal die Installationsanleitung durch.</p>
     <pre><code>claude --version</code></pre>
     <label><input type="checkbox" id="verified"> Ich habe in meinem Terminal eine Versionsnummer gesehen.</label>
-    <p>Diese Seite speichert nur deine Bestätigung; deine Installation kann sie nicht prüfen. Die Simulation kannst du so oder so ausprobieren.</p>
+    <p>Das Häkchen dient nur deiner eigenen Kontrolle. Die Seite kann deine Installation nicht prüfen. Die Simulation kannst du so oder so ausprobieren.</p>
     <div class="actions"><button type="button" class="primary next">Weiter: Repository untersuchen</button></div>
   </section>
 
@@ -167,7 +167,7 @@
   </section>
 </main>
 <script>
-  const promptText = 'Sieh dir die README und die oberste Ordnerebene dieses Repositorys an. Finde den wahrscheinlichen Einstiegspunkt und heraus, wo die Tests liegen, falls es welche gibt. Nenne zu jedem Befund die Dateipfade, die ihn stützen. Sind die Belege nicht eindeutig, sag das. Bearbeite keine Dateien und führe weder die Anwendung noch die Tests aus.';
+  const promptText = 'Sieh dir die README und die oberste Ordnerebene dieses Repositorys an. Finde den wahrscheinlichen Einstiegspunkt und finde heraus, wo die Tests liegen, falls es welche gibt. Nenne zu jedem Befund die Dateipfade, die ihn stützen. Sind die Belege nicht eindeutig, sag das. Bearbeite keine Dateien und führe weder die Anwendung noch die Tests aus.';
   const terminalPrompt = document.getElementById('terminal-prompt');
   document.getElementById('simulation-prompt').textContent = promptText;
   terminalPrompt.value = promptText;

@@ -38,10 +38,10 @@
   button:disabled { opacity: .63; cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .pill { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 2px 8px; font-weight: 650; white-space: nowrap; }
-  [data-state="Passed"] { color: var(--pass); }
-  [data-state="Failed"] { color: var(--fail); }
-  [data-state="Stale"], [data-state="Not run"] { color: var(--muted); }
-  [data-state="Stale"] { border-style: dashed; }
+  [data-state="Bestanden"] { color: var(--pass); }
+  [data-state="Gescheitert"] { color: var(--fail); }
+  [data-state="Veraltet"], [data-state="Nicht ausgeführt"] { color: var(--muted); }
+  [data-state="Veraltet"] { border-style: dashed; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend { padding: 0; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
   .checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -94,13 +94,13 @@
     <legend>Gezielte Prüfungen wählen</legend>
     <div class="checks">
       <label class="check"><input type="checkbox" value="text" checked> <span><strong>Standardtext erhalten</strong><small>Standardausgabe genau vergleichen.</small></span> <span class="pill" id="state-text">Nicht ausgeführt</span></label>
-      <label class="check"><input type="checkbox" value="json" checked> <span><strong>JSON-Struktur prüfen</strong><small>Einlesen, Datentypen und Anzahl prüfen.</small></span> <span class="pill" id="state-json">Nicht ausgeführt</span></label>
+      <label class="check"><input type="checkbox" value="json" checked> <span><strong>JSON-Struktur prüfen</strong><small>Einlesen, Felder, Datentypen, Werte und Reihenfolge prüfen.</small></span> <span class="pill" id="state-json">Nicht ausgeführt</span></label>
       <label class="check"><input type="checkbox" value="help" checked> <span><strong>Hilfe des Programms prüfen</strong><small>Option und Beschreibung prüfen.</small></span> <span class="pill" id="state-help">Nicht ausgeführt</span></label>
     </div>
   </fieldset>
   <div class="actions">
     <button class="primary" id="run">Ausgewählte Prüfungen ausführen</button>
-    <span class="subtle note" id="selection">3 selected</span>
+    <span class="subtle note" id="selection">3 ausgewählt</span>
   </div>
 
   <div class="workspace">
@@ -191,7 +191,7 @@
       "+    assert.equal(typeof done, 'boolean');",
       "+  }",
       "+  assert.deepEqual(tasks, [{id:1,title:'Review draft',done:false},",
-      "+    {id:2,title:'File notes',done:false}]);",
+      "+    {id:2,title:'File notes',done:true}]);",
       "+});",
       "+",
       "+test('help documents format', async () => {",
@@ -267,7 +267,7 @@
       if (!result) continue;
       const entry = add(panel, "article", undefined, "entry");
       add(add(entry, "h3"), "code", "$ " + commands[key]);
-      add(entry, "small", "Revision " + result.rev + " · Exit code " + result.exitCode + " · Standardausgabe", "terminal-label");
+      add(entry, "small", "Revision " + result.rev + " · Exit-Code " + result.exitCode + " · Standardausgabe", "terminal-label");
       const output = add(entry, "pre", result.stdout.trimEnd());
       output.tabIndex = 0;
       const badge = add(entry, "span", status(key), "pill");

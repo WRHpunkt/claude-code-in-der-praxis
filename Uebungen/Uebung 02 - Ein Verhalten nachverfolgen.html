@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eine unbekannte Codebasis erkunden</title>
+<title>Sich in einer unbekannten Codebasis orientieren</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -90,7 +90,7 @@
 <main>
   <header>
     <p class="eyebrow">Repository-Labor</p>
-    <h1>Eine unbekannte Codebasis erkunden</h1>
+    <h1>Sich in einer unbekannten Codebasis orientieren</h1>
     <p class="subtle">Verfolge ein Verhalten nach.</p>
   </header>
 
@@ -281,7 +281,7 @@
   function candidate() {
     const card = evidence[selected];
     $('citation').textContent = selected ? `Ausgewählt: ${selected}` : 'Beleg-Kandidat';
-    $('claim').textContent = card ? `“${card.text}” · ${card.cite || selected}` :
+    $('claim').textContent = card ? `„${card.text}“ · ${card.cite || selected}` :
       selected ? 'Diese Zeile enthält keine Aussage für die Kette. Versuch eine Zeile, die etwas ausführt oder Daten weitergibt.' : 'Wähle eine nummerierte Zeile, um ihren Beleg-Kandidaten anzusehen.';
     $('pin').disabled = !card || cards.includes(selected);
     $('pin').textContent = cards.includes(selected) ? 'Schon angeheftet' : 'Beleg anheften';

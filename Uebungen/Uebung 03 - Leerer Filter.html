@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eine unbekannte Codebasis erkunden</title>
+<title>Sich in einer unbekannten Codebasis orientieren</title>
 <style>
   :root {
     --ink: CanvasText;
@@ -61,7 +61,7 @@
 <body>
 <main>
   <header>
-    <p class="eyebrow">Eine unbekannte Codebasis erkunden</p>
+    <p class="eyebrow">Sich in einer unbekannten Codebasis orientieren</p>
     <h1>Was zeigt list, wenn nichts passt?</h1>
     <p class="hint">Ein simuliertes Kommandozeilenprogramm in einem Beispiel-Repository. Verfolge das Verhalten nach und schreib dann eine Übergabe, die eine andere Sitzung nachspielen kann.</p>
   </header>
@@ -173,7 +173,7 @@
       'const matches = filterTasks(tasks, status);',
       'process.stdout.write(renderList(tasks, matches));'
     ].join('\n'),
-    'list.js': [filterTasks.toString(), renderList.toString(),
+    'list.js': [filterTasks.toString().replace(/^  /gm, ''), renderList.toString().replace(/^  /gm, ''),
       'module.exports = { filterTasks, renderList };'].join('\n\n'),
     'list.test.js': String.raw`const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -337,7 +337,7 @@ test('prints a message when there are no tasks', () => {
     let observed;
     if (own(fixtures, path) && tokens && tokens[1] === path) {
       observed = execute(path, tokens[2] || 'all');
-      if (observed.tasks === 0) problems.push('Das ist ein Testdatensatz mit leerem Repository, keine gefilterte Liste ohne Treffer. Nimm einen Testdatensatz, der Aufgaben enthält.');
+      if (observed.tasks === 0) problems.push('Dieser Testdatensatz enthält gar keine Aufgaben. Gesucht ist eine gefilterte Liste ohne Treffer. Nimm einen Testdatensatz, der Aufgaben enthält.');
       else if (observed.matches > 0) problems.push('Dieser Befehl findet mindestens eine Aufgabe. Wähle einen Filter, zu dem keine der vorhandenen Aufgaben passt.');
       if (typeof claim === 'string' && claim !== observed.output) problems.push('Die angegebene Ausgabe weicht vom Nachspielen ab. Vergleiche Zeichen und Zeilenenden.');
     }
@@ -377,7 +377,7 @@ test('prints a message when there are no tasks', () => {
     $('dig').hidden = problems.length > 0 || typeof sendPrompt !== 'function';
   };
   $('dig').onclick = () => {
-    if (typeof sendPrompt === 'function') sendPrompt('Wie würde ich eine neue Meldung für „keine Treffer“ testen, ohne das Verhalten bei leerem Repository zu ändern?');
+    if (typeof sendPrompt === 'function') sendPrompt('Wie würde ich eine neue Meldung für „keine Treffer“ testen, ohne das Verhalten bei einer leeren Aufgabenliste zu ändern?');
   };
 
   preview();

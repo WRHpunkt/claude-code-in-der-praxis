@@ -212,10 +212,10 @@
       ''
     ];
     if (coverage) {
-      lines.push('✓ Accepts zero and a positive limit');
+      lines.push('✓ accepts zero and a positive limit');
       lines.push(pass
-        ? '✓ Rejects invalid limits with a clear error'
-        : '✗ Rejects invalid limits — for -1, expected exit 1, got 0');
+        ? '✓ rejects invalid limits'
+        : '✗ rejects invalid limits — for -1, expected exit 1, got 0');
     } else {
       lines.push(suite === 'focused'
         ? 'In dieser Revision gibt es keine Testdatei für das Limit.'

@@ -15,6 +15,11 @@ function run(...args) {
 }
 
 test('list --json prints the open tasks as JSON', () => {
+  const { formatJson } = require('../src/format');
+  const task = { id: 12, title: 'Buy stamps', done: false, extra: 'internal' };
+  assert.deepStrictEqual(JSON.parse(formatJson([task]).join('\n')), [
+    { id: 12, title: 'Buy stamps', done: false },
+  ]);
   const { code, out } = run('list', '--json');
   assert.strictEqual(code, 0);
   assert.deepStrictEqual(JSON.parse(out), [

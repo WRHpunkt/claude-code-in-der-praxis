@@ -307,7 +307,7 @@
     } else if (!run.includes("negative")) {
       reason = "Bestandene ausgewählte Prüfungen sind nützlich, aber ohne den Fall mit negativem Limit bleibt das Verhalten bei ungültigen Eingaben ungetestet. Füge ihn hinzu und führe erneut aus.";
     } else {
-      reason = "Der Fehler beim negativen Limit verhindert die Freigabe. Bestandene Prüfungen sind nützliche Belege, aber kein Ersatz für den erwarteten Exit-Status 1. Finde die Ursache der Abweichung, behebe sie und führe dann den negativen Fall und beide bestandenen Szenarien erneut aus.";
+      reason = "Der Fehler beim negativen Limit verhindert die Freigabe. Bestandene Prüfungen sind nützliche Belege, aber kein Ersatz für den erwarteten Exit-Status 1. Finde die Ursache der Abweichung, behebe sie und führe dann den negativen Fall und alle übrigen Szenarien erneut aus.";
     }
     $("decision-note").textContent = verdict + reason;
   });

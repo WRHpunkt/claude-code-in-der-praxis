@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</title>
+<title>Projektanweisungen von erzwungenen Regeln unterscheiden</title>
 <style>
   :root {
     --line: color-mix(in srgb, CanvasText 25%, Canvas);
@@ -55,7 +55,7 @@
 </head>
 <body>
 <main>
-  <h1>Projektanweisungen von erzwungenen Schutzmechanismen unterscheiden</h1>
+  <h1>Projektanweisungen von erzwungenen Regeln unterscheiden</h1>
   <p>Eine Änderung pro Paar.</p>
   <nav class="steps" aria-label="Schritte der Anleitung">
     <button class="step" data-step="0">1. Repository vorbereiten</button>
@@ -89,7 +89,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
     <p>Beide Versuche laden dieselbe Anweisung, im Modell ist die Dateisystem-Sandbox aus. Wähle eine Konfiguration, sag das Ergebnis voraus und führe dann aus. Nimm bei einem echten Versuch zwischen den Läufen eine frische Sitzung oder lösche gemerkte Genehmigungen.</p>
     <div class="grid">
       <button class="card" data-trial="a" aria-pressed="true"><strong>A · Bash-Regel mit ask</strong>Eine passende ask-Regel verlangt die Rückfrage.</button>
-      <button class="card" data-trial="b" aria-pressed="false"><strong>B · allow statt ask</strong>Die ask-Regel wird durch eine allow-Regel für den gezeigten Befehl ersetzt.</button>
+      <button class="card" data-trial="b" aria-pressed="false"><strong>B · Bash-Regel mit allow</strong>Die ask-Regel wird durch eine allow-Regel für den gezeigten Befehl ersetzt.</button>
     </div>
     <pre>cat fixtures/note.txt</pre>
     <div class="note" id="rule"></div>
@@ -101,7 +101,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
     <p id="pairFeedback" role="status"></p>
     <div class="grid">
       <div class="card"><h3>A · Bash-Regel mit ask</h3><div id="aLog"></div></div>
-      <div class="card"><h3>B · Enge Bash-Regel</h3><div id="bLog"></div></div>
+      <div class="card"><h3>B · Bash-Regel mit allow</h3><div id="bLog"></div></div>
     </div>
     <details>
       <summary>Auf eine echte Konfiguration übertragen</summary>
@@ -158,7 +158,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
       <p>Wähle nur ein Ergebnis, das du geprüft hast. Kannst du einen Fehler keiner Ebene zuordnen, lässt du ihn uneingeordnet und notierst, was passiert ist.</p>
       <form id="observe" class="spaced">
         <div class="row">
-          <label>Versuch <select id="observedTrial"><option value="a">A · Bash-Regel mit ask</option><option value="b">B · Enge Bash-Regel</option><option value="c">C · Innerhalb der Grenzen</option><option value="d">D · Außerhalb der Grenzen</option></select></label>
+          <label>Versuch <select id="observedTrial"><option value="a">A · Bash-Regel mit ask</option><option value="b">B · Bash-Regel mit allow</option><option value="c">C · Innerhalb der Grenzen</option><option value="d">D · Außerhalb der Grenzen</option></select></label>
           <label>Geprüftes Ergebnis
             <select id="observedResult">
               <option value="unknown">Nicht eingeordnet</option>
@@ -207,7 +207,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
 <script>
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const labels = {a:"A · Bash-Regel mit ask", b:"B · Enge Bash-Regel", c:"C · Innerhalb der Grenzen", d:"D · Außerhalb der Grenzen"};
+  const labels = {a:"A · Bash-Regel mit ask", b:"B · Bash-Regel mit allow", c:"C · Innerhalb der Grenzen", d:"D · Außerhalb der Grenzen"};
   const command = id => id === "d" ? "cat ../outside-demo.txt" : "cat fixtures/note.txt";
   // Cells: guidance, Bash policy, sandbox, outcome / deciding layer.
   const evidence = {
@@ -263,7 +263,7 @@ printf '%s\n' 'outside fixture' &gt; ../outside-demo.txt</pre>
     const canRun = available && !skipped;
     $("scopeStatus").textContent = !available ? "Sandbox nicht verfügbar. Das Paar wird nicht erreicht."
       : skipped ? "Sandbox-Paar übersprungen. Setz fort, um beide Lesezugriffe zu probieren."
-      : "Lesebeschränkung an. Bash erlaubt beide genauen Befehle; die gestrichelte Grenze markiert den erlaubten Lesebereich.";
+      : "Lesebeschränkung an. Bash erlaubt beide genauen Befehle; die gestrichelte Linie zeigt nur die Repository-Grenze. Ob eine Datei lesbar ist, hängt von den Leseregeln ab.";
     $("scopeProbe").textContent = command(scope);
     document.querySelector('[data-run="scope"]').disabled = !canRun;
     $("scopePrediction").disabled = !canRun;

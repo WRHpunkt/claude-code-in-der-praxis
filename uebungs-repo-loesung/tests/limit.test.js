@@ -9,7 +9,9 @@ test('parseLimit accepts zero and positive numbers', () => {
 });
 
 test('parseLimit rejects a negative number', () => {
-  assert.throws(() => parseLimit('-1'), /must not be negative/);
+  for (const value of ['-1', '-9007199254740992']) {
+    assert.throws(() => parseLimit(value), /must not be negative/);
+  }
 });
 
 test('parseLimit rejects invalid or unsafe input', () => {
